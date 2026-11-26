@@ -11,6 +11,7 @@ import { findOwnedPage } from "@/lib/pages";
 import { toPublicProduct } from "@/lib/product-input";
 import { listActiveProductsWithVariants } from "@/lib/products";
 import { shippingOptions } from "@/lib/shipping";
+import { prisma } from "@/lib/prisma";
 import { Editor } from "./Editor";
 
 export const metadata: Metadata = { title: "Éditeur — Flowmerce Sites" };
@@ -31,10 +32,19 @@ export default async function EditPage({ params }: { params: Promise<{ pageId: s
 
   // Mêmes données que le site public (lib/storefront.ts), pour un aperçu fidèle :
   // tous les produits actifs du vendeur (choix du produit de la page) et les frais du site.
-  const [products, shipping] = await Promise.all([
+  const [products, shipping, sitePages] = await Promise.all([
     listActiveProductsWithVariants(session.user.id),
     shippingOptions(page.site.id),
+    // La page appartient au vendeur (findOwnedPage) : ses pages sœurs aussi.
+    prisma.page.findMany({ where: { siteId: page.site.id }, orderBy: { createdAt: "asc" }, select: { title: true, slug: true } }),
   ]);
+  // Liens proposés dans le menu : les pages du site, le formulaire, le panier.
+  const links = [
+    { label: "Accueil", href: "/" },
+    ...sitePages.filter((p) => p.slug !== "").map((p) => ({ label: p.title, href: `/${p.slug}` })),
+    { label: "Formulaire de commande", href: "#commande" },
+    { label: "Panier", href: "/panier" },
+  ];
 
   return (
     <Editor
@@ -45,6 +55,7 @@ export default async function EditPage({ params }: { params: Promise<{ pageId: s
       initialData={parsePageContent(page.draft) ?? page.draft}
       products={products.map(toPublicProduct)}
       shipping={shipping}
+      links={links}
     />
   );
 }

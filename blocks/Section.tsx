@@ -19,7 +19,9 @@ export type SectionDefaults = {
 type Props = {
   style: SectionStyle;
   defaults: SectionDefaults;
-  as?: "section" | "footer";
+  as?: "section" | "header" | "footer";
+  /** Classes du cadre lui-même (en-tête collé en haut). */
+  frameClass?: string;
   id?: string;
   /** Sans marges latérales : contenu bord à bord (image pleine largeur). */
   bleed?: boolean;
@@ -30,7 +32,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function Section({ style, defaults, as: Tag = "section", id, bleed = false, inner = "", preload = false, children }: Props) {
+export function Section({ style, defaults, as: Tag = "section", id, bleed = false, inner = "", preload = false, frameClass = "", children }: Props) {
   const image = style.background === "image" ? style.backgroundImage : null;
   const colored = style.background === "color";
   const padding = style.spacing === "normal" ? defaults.padding : SPACING[style.spacing];
@@ -47,7 +49,7 @@ export function Section({ style, defaults, as: Tag = "section", id, bleed = fals
     <Tag
       id={id}
       style={frameStyle}
-      className={`relative isolate ${tall ? "flex flex-col justify-center" : ""} ${bleed ? "" : "px-4"} ${padding} ${background} ${id ? "scroll-mt-4" : ""}`.replace(/\s+/g, " ").trim()}
+      className={`${frameClass} relative isolate ${tall ? "flex flex-col justify-center" : ""} ${bleed ? "" : "px-4"} ${padding} ${background} ${id ? "scroll-mt-4" : ""}`.replace(/\s+/g, " ").trim()}
     >
       {image && (
         <>

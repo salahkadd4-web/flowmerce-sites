@@ -60,6 +60,9 @@ export type BuyerText = {
   seconds: string;
   /** Bouton collant du téléphone, quand le vendeur n'a pas écrit le sien. */
   orderNow: string;
+  menu: string;
+  homePage: string;
+  cart: string;
   errors: {
     generic: string;
     network: string;
@@ -118,6 +121,9 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     minutes: "min",
     seconds: "s",
     orderNow: "Commander",
+    menu: "Menu",
+    homePage: "Accueil",
+    cart: "Panier",
     errors: {
       generic: "La commande n'a pas pu être envoyée. Réessayez.",
       network: "Connexion impossible. Vérifiez votre réseau et réessayez : votre commande ne sera pas envoyée deux fois.",
@@ -174,6 +180,9 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     minutes: "دقيقة",
     seconds: "ثانية",
     orderNow: "اطلب الآن",
+    menu: "القائمة",
+    homePage: "الرئيسية",
+    cart: "السلة",
     errors: {
       generic: "تعذّر إرسال الطلب. حاول مرة أخرى.",
       network: "تعذّر الاتصال. تحقّق من الشبكة وحاول مرة أخرى: لن يُرسَل طلبك مرتين.",

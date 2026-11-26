@@ -12,12 +12,14 @@ import { rootConfig } from "@/blocks/root/config";
 import { textConfig } from "@/blocks/text/config";
 import { countdownConfig } from "@/blocks/countdown/config";
 import { faqConfig } from "@/blocks/faq/config";
+import { headerConfig } from "@/blocks/header/config";
 import { featuresConfig } from "@/blocks/features/config";
 import { reviewsConfig } from "@/blocks/reviews/config";
 import { sizeGuideConfig } from "@/blocks/size-guide/config";
 
 export const puckConfig: Config = {
   components: {
+    Header: headerConfig,
     Hero: heroConfig,
     Product: productConfig,
     Text: textConfig,

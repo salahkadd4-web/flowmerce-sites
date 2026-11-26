@@ -13,6 +13,7 @@ import { textToolbar, type TextStyle } from "@/blocks/editor/TextToolbar";
 import { ColorField } from "@/blocks/fields/ColorField";
 import { DateTimeField } from "@/blocks/fields/DateTimeField";
 import { FrameField } from "@/blocks/fields/FrameField";
+import { LinkField, type LinkSuggestion } from "@/blocks/fields/LinkField";
 import type { EditorFieldKind } from "@/blocks/fields/editor-fields";
 import { MediaField } from "@/blocks/fields/MediaField";
 import { RangeField } from "@/blocks/fields/RangeField";
@@ -21,17 +22,23 @@ import type { EmptyKind } from "@/blocks/empty-box";
 import type { ImageBoxProps } from "@/blocks/image-box";
 import { puckConfig } from "@/blocks/puck.config";
 
-const RENDERERS: Record<EditorFieldKind, unknown> = {
-  media: MediaField,
-  range: RangeField,
-  color: ColorField,
-  frame: FrameField,
-  datetime: DateTimeField,
-};
+type Renderers = Record<EditorFieldKind, unknown>;
+
+/** Composants des champs d'édition ; le champ « lien » propose les pages du site. */
+function renderers(links: LinkSuggestion[]): Renderers {
+  return {
+    media: MediaField,
+    range: RangeField,
+    color: ColorField,
+    frame: FrameField,
+    datetime: DateTimeField,
+    link: (props: Omit<Parameters<typeof LinkField>[0], "suggestions">) => createElement(LinkField, { ...props, suggestions: links }),
+  };
+}
 
 type ImageToolbarSetup = Omit<ImageToolbarProps, "blockId">;
 
-type AnyField = Field & { editorKind?: EditorFieldKind; objectFields?: Record<string, AnyField> };
+type AnyField = Field & { editorKind?: EditorFieldKind; objectFields?: Record<string, AnyField>; arrayFields?: Record<string, AnyField> };
 type Fields = Record<string, AnyField>;
 
 /** Texte écrit dans la page → réglages de taille, couleur (et alignement) de sa barre. */
@@ -54,7 +61,7 @@ export const TEXT_STYLES: Record<string, Record<string, TextStyle>> = {
  * Textes : dans la page, la barre de mise en forme complète (quatre styles, taille,
  * couleur, alignement) ; ailleurs, les quatre styles permis.
  */
-function withEditorRenderers(fields: Fields | undefined, textStyles: Record<string, TextStyle> = {}): Fields | undefined {
+function withEditorRenderers(fields: Fields | undefined, RENDERERS: Renderers, textStyles: Record<string, TextStyle> = {}): Fields | undefined {
   if (!fields) return fields;
   return Object.fromEntries(
     Object.entries(fields).map(([name, field]) => {
@@ -63,21 +70,22 @@ function withEditorRenderers(fields: Fields | undefined, textStyles: Record<stri
         const style = textStyles[name];
         return [name, { ...field, renderMenu: FourStylesMenu, renderInlineMenu: style ? textToolbar(style) : FourStylesMenu }];
       }
-      if (field.type === "object" && field.objectFields) return [name, { ...field, objectFields: withEditorRenderers(field.objectFields) }];
+      if (field.type === "object" && field.objectFields) return [name, { ...field, objectFields: withEditorRenderers(field.objectFields, RENDERERS) }];
+      if (field.type === "array" && field.arrayFields) return [name, { ...field, arrayFields: withEditorRenderers(field.arrayFields, RENDERERS) }];
       return [name, field];
     }),
   );
 }
 
-function withEditorFields(config: Config): Config {
+function withEditorFields(config: Config, RENDERERS: Renderers): Config {
   const components = Object.fromEntries(
     Object.entries(config.components).map(([name, component]) => [
       name,
-      { ...component, fields: withEditorRenderers(component.fields as Fields | undefined, TEXT_STYLES[name]) },
+      { ...component, fields: withEditorRenderers(component.fields as Fields | undefined, RENDERERS, TEXT_STYLES[name]) },
     ]),
   ) as Config["components"];
   // Réglages de la page : la couleur principale a son sélecteur de couleur.
-  const root = config.root ? { ...config.root, fields: withEditorRenderers(config.root.fields as Fields | undefined) } : config.root;
+  const root = config.root ? { ...config.root, fields: withEditorRenderers(config.root.fields as Fields | undefined, RENDERERS) } : config.root;
   return { ...config, components, root } as Config;
 }
 
@@ -180,6 +188,7 @@ function withEmptyActions(config: Config): Config {
   return { ...config, components };
 }
 
-export function buildEditorConfig(products: { id: string; name: string }[]): Config {
-  return withProductField(withEmptyActions(withEditableButtons(withResizableImages(withEditorFields(puckConfig)))), products);
+/** links : pages du site et ancres proposées par le champ « lien » (menu de l'en-tête). */
+export function buildEditorConfig(products: { id: string; name: string }[], links: LinkSuggestion[] = []): Config {
+  return withProductField(withEmptyActions(withEditableButtons(withResizableImages(withEditorFields(puckConfig, renderers(links))))), products);
 }

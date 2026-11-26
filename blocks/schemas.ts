@@ -11,11 +11,12 @@ import { PRODUCT_FIELD_LABELS, productSchema } from "@/blocks/product/schema";
 import { TEXT_FIELD_LABELS, textSchema } from "@/blocks/text/schema";
 import { COUNTDOWN_FIELD_LABELS, countdownSchema } from "@/blocks/countdown/schema";
 import { FAQ_FIELD_LABELS, faqSchema } from "@/blocks/faq/schema";
+import { HEADER_FIELD_LABELS, headerSchema } from "@/blocks/header/schema";
 import { FEATURES_FIELD_LABELS, featuresSchema } from "@/blocks/features/schema";
 import { REVIEWS_FIELD_LABELS, reviewsSchema } from "@/blocks/reviews/schema";
 import { SIZE_GUIDE_FIELD_LABELS, sizeGuideSchema } from "@/blocks/size-guide/schema";
 
-export const BLOCK_TYPES = ["Hero", "Text", "Image", "Footer", "Product", "OrderForm", "Features", "Reviews", "Faq", "Countdown", "SizeGuide"] as const;
+export const BLOCK_TYPES = ["Hero", "Text", "Image", "Footer", "Product", "OrderForm", "Features", "Reviews", "Faq", "Countdown", "SizeGuide", "Header"] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export const BLOCK_SCHEMAS: Record<BlockType, z.ZodTypeAny> = {
@@ -30,6 +31,7 @@ export const BLOCK_SCHEMAS: Record<BlockType, z.ZodTypeAny> = {
   Faq: faqSchema,
   Countdown: countdownSchema,
   SizeGuide: sizeGuideSchema,
+  Header: headerSchema,
 };
 
 /** Nom du bloc tel que le vendeur le voit dans l'éditeur. */
@@ -45,6 +47,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   Faq: "Questions fréquentes",
   Countdown: "Offre limitée",
   SizeGuide: "Guide des tailles",
+  Header: "En-tête",
 };
 
 /** Ce que fait chaque bloc, sous son nom dans la colonne des blocs de l'éditeur. */
@@ -60,6 +63,7 @@ export const BLOCK_DESCRIPTIONS: Record<BlockType, string> = {
   Faq: "Les réponses aux doutes avant d'acheter",
   Countdown: "Promotion jusqu'à une date, avec compte à rebours",
   SizeGuide: "Tableau des tailles et conseil",
+  Header: "Logo, menu des pages et panier",
 };
 
 export const BLOCK_FIELD_LABELS: Record<BlockType, Record<string, string>> = {
@@ -74,6 +78,7 @@ export const BLOCK_FIELD_LABELS: Record<BlockType, Record<string, string>> = {
   Faq: FAQ_FIELD_LABELS,
   Countdown: COUNTDOWN_FIELD_LABELS,
   SizeGuide: SIZE_GUIDE_FIELD_LABELS,
+  Header: HEADER_FIELD_LABELS,
 };
 
 export function isBlockType(type: unknown): type is BlockType {

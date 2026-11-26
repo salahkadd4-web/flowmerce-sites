@@ -16,6 +16,7 @@ import { isPageLang, type PageLang } from "@/blocks/i18n";
 import type { PublicProduct } from "@/lib/product-input";
 import type { ShippingOption } from "@/lib/shipping";
 import type { StorefrontMetadata } from "@/lib/storefront";
+import type { LinkSuggestion } from "@/blocks/fields/LinkField";
 import { buildEditorConfig } from "./editor-config";
 import { publishPage, saveDraft } from "./actions";
 import { installKeyboardEventGuard } from "./keyboard-event-guard";
@@ -37,6 +38,8 @@ type Props = {
   /** Produits actifs du vendeur et frais du site : mêmes données que le site public. */
   products: PublicProduct[];
   shipping: ShippingOption[];
+  /** Pages du site et ancres, proposées par le champ « lien » (menu de l'en-tête). */
+  links?: LinkSuggestion[];
 };
 
 const PANEL_KEY = "fm-editor-panel";
@@ -84,8 +87,8 @@ function productIdOf(data: unknown): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
-export function Editor({ pageId, site, initialData, products, shipping }: Props) {
-  const config = useMemo(() => buildEditorConfig(products), [products]);
+export function Editor({ pageId, site, initialData, products, shipping, links = [] }: Props) {
+  const config = useMemo(() => buildEditorConfig(products, links), [products, links]);
   // Produit et langue de la page suivis en direct : la fiche, le formulaire et les
   // textes de l'acheteur suivent le choix du vendeur.
   const [pageProductId, setPageProductId] = useState(() => productIdOf(initialData));

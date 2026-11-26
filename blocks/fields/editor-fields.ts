@@ -9,7 +9,7 @@
 
 import { createElement, Fragment } from "react";
 
-export type EditorFieldKind = "media" | "range" | "color" | "frame" | "datetime";
+export type EditorFieldKind = "media" | "range" | "color" | "frame" | "datetime" | "link";
 export type RangeOptions = { min: number; max: number; step: number; unit: string };
 export type ColorOptions = { auto: boolean };
 
@@ -48,4 +48,9 @@ export function colorField(label: string, options: ColorOptions) {
 /** Une date et une heure, saisies à l'heure d'Alger, enregistrées en ISO ("" : aucune). */
 export function dateTimeField(label: string) {
   return placeholder("datetime", label);
+}
+
+/** Un lien : page du site (proposée dans une liste), ancre de la page ou adresse web. */
+export function linkField(label: string) {
+  return placeholder("link", label);
 }
