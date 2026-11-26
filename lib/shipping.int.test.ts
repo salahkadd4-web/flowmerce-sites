@@ -54,5 +54,5 @@ it("ne laisse pas un autre vendeur lire ni modifier les frais", async () => {
 });
 
 it("message en français pour un prix trop élevé", async () => {
-  expect(await saveShippingForUser(A.id, siteA, [{ wilayaCode: 16, home: 100_001, office: null }])).toEqual({ ok: false, error: "100 000 au maximum" });
+  expect(await saveShippingForUser(A.id, siteA, [{ wilayaCode: 16, home: 100_001, office: null }])).toEqual({ ok: false, error: "Alger, domicile : 100 000 au maximum" });
 });

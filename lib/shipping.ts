@@ -20,6 +20,18 @@ export const shippingInputSchema = z
 export type ShippingRow = { wilayaCode: number; name: string; home: number | null; office: number | null };
 export type ShippingOption = { wilayaCode: number; name: string; nameAr?: string; home: number; office: number | null };
 
+const PRICE_NAMES: Record<string, string> = { home: "domicile", office: "bureau" };
+
+/** « Alger, domicile : » devant l'erreur d'une ligne : la wilaya et le prix en cause. */
+function rowOf(input: unknown, path: (string | number)[]): string {
+  const [index, field] = path;
+  if (typeof index !== "number" || !Array.isArray(input)) return "";
+  const code = (input[index] as { wilayaCode?: unknown } | undefined)?.wilayaCode;
+  const name = typeof code === "number" ? wilayaName(code) : undefined;
+  if (!name) return "";
+  return `${name}${typeof field === "string" && PRICE_NAMES[field] ? `, ${PRICE_NAMES[field]}` : ""} : `;
+}
+
 export function shippingTag(siteId: string): string {
   return "site-shipping:" + siteId;
 }
@@ -53,7 +65,10 @@ export async function saveShippingForUser(
   if (!site) return { ok: false, error: "Site introuvable" };
 
   const parsed = shippingInputSchema.safeParse(input, { errorMap: frenchErrorMap });
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Frais invalides" };
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { ok: false, error: issue ? `${rowOf(input, issue.path)}${issue.message}` : "Frais invalides" };
+  }
 
   const served = parsed.data.filter((r): r is { wilayaCode: number; home: number; office: number | null } => r.home !== null);
   await prisma.$transaction([
