@@ -14,9 +14,9 @@ import { createSite, type CreateSiteState } from "./actions";
 /** Ce que le formulaire montre d'un modèle (sans son contenu). */
 export type TemplateCard = { id: string; name: string; category: string; description: string; preview: string | null; cover?: TemplateCover };
 
-type Props = { rootDomain: string; protocol: "http" | "https"; port?: string; templates: TemplateCard[] };
+type Props = { rootDomain: string; protocol: "http" | "https"; port?: string; templates: TemplateCard[]; aiTrainingConsent: boolean };
 
-export function NewSiteForm({ rootDomain, protocol, port, templates }: Props) {
+export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingConsent }: Props) {
   const [state, action, pending] = useActionState<CreateSiteState, FormData>(createSite, {});
   const [name, setName] = useState("");
   const [subdomain, setSubdomain] = useState("");
@@ -143,6 +143,7 @@ export function NewSiteForm({ rootDomain, protocol, port, templates }: Props) {
           id="site-ai-consent"
           name="aiTrainingConsent"
           type="checkbox"
+          defaultChecked={aiTrainingConsent}
           disabled={pending}
           aria-describedby="site-ai-consent-hint"
           className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"

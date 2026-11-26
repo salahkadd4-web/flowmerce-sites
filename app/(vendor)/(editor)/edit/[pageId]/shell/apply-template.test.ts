@@ -21,6 +21,13 @@ describe("applyTemplate", () => {
     expect(next.content.map((b) => b.type)).toEqual(template.content.map((b) => b.type));
   });
 
+  it("donne le nom du site au pied de page d'un modèle appliqué à une page sans pied de page", () => {
+    const page: Page = { root: { props: {} }, content: [{ type: "Hero", props: { id: "hero-1", title: "x" } }] };
+    const model: Page = { root: { props: {} }, content: [{ type: "Footer", props: { id: "f", shopName: "Maison Lina" } }] };
+    const next = applyTemplate(page, model, "Chez Amina") as Page;
+    expect(next.content.find((b) => b.type === "Footer")?.props.shopName).toBe("Chez Amina");
+  });
+
   it("garde le nom de la boutique du pied de page", () => {
     const next = applyTemplate(current, template) as Page;
     expect(next.content.find((b) => b.type === "Footer")?.props.shopName).toBe("Boutique Amina");

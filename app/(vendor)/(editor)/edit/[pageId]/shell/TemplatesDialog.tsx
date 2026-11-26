@@ -13,12 +13,12 @@ import { TemplatePreview } from "@/components/templates/TemplatePreview";
 import { deleteTemplate, listTemplates, loadTemplate, saveAsTemplate, setTemplateConsent, type TemplateCardData, type TemplatesState } from "../actions";
 import { applyTemplate } from "./apply-template";
 
-type Props = { open: boolean; onClose: () => void };
+type Props = { open: boolean; siteName: string; onClose: () => void };
 
 const CATEGORIES = ["Vêtements", "Chaussures", "Cosmétique", "Montres & accessoires", "Maison & cuisine", "Autre"];
 const DATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-export function TemplatesDialog({ open, onClose }: Props) {
+export function TemplatesDialog({ open, siteName, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const getPuck = useGetPuck();
   const [state, setState] = useState<TemplatesState | null>(null);
@@ -56,14 +56,19 @@ export function TemplatesDialog({ open, onClose }: Props) {
     const { appState, dispatch } = getPuck();
     // recordHistory : Puck ne garde pas setData dans l'historique par défaut ; sans lui,
     // Ctrl+Z ne rendrait pas la page d'avant, contrairement à ce qu'annonce la confirmation.
-    dispatch({ type: "setData", data: applyTemplate(appState.data, result.data) as Data, recordHistory: true });
+    dispatch({ type: "setData", data: applyTemplate(appState.data, result.data, siteName) as Data, recordHistory: true });
     dispatch({ type: "setUi", ui: { itemSelector: null } });
     onClose();
   };
 
   const remove = async (card: TemplateCardData) => {
     if (!window.confirm(`Supprimer le modèle « ${card.name} » ? Les pages déjà créées avec lui ne changent pas.`)) return;
-    await deleteTemplate(card.ref);
+    setError("");
+    const result = await deleteTemplate(card.ref).catch(() => ({ ok: false }));
+    if (!result.ok) {
+      setError("La suppression n'a pas abouti. Réessayez.");
+      return;
+    }
     await refresh();
   };
 

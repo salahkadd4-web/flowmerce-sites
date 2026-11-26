@@ -101,3 +101,17 @@ it("refuse un nom vide ou trop long", async () => {
     error: "60 caractères maximum",
   });
 });
+
+it("retire l'accord quand la case est décochée", async () => {
+  await createSiteForUser(USER, { name: "Premier", subdomain: "premier", aiTrainingConsent: true });
+  await createSiteForUser(USER, { name: "Second", subdomain: "second", aiTrainingConsent: false });
+  const tenant = await prisma.tenant.findUniqueOrThrow({ where: { ownerUserId: USER.id } });
+  expect(tenant.aiTrainingConsent).toBe(false);
+  expect(tenant.aiTrainingConsentAt).toBeNull();
+});
+
+it("ne touche pas l'accord quand la case n'est pas transmise", async () => {
+  await createSiteForUser(USER, { name: "Premier", subdomain: "premier", aiTrainingConsent: true });
+  await createSiteForUser(USER, { name: "Second", subdomain: "second" });
+  expect((await prisma.tenant.findUniqueOrThrow({ where: { ownerUserId: USER.id } })).aiTrainingConsent).toBe(true);
+});

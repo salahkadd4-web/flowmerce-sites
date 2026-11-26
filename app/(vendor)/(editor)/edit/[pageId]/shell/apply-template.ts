@@ -10,7 +10,8 @@ type PageData = { root?: { props?: Record<string, unknown> }; content?: Block[] 
 
 const KEPT_ROOT_PROPS = ["productId", "lang", "title"] as const;
 
-export function applyTemplate(current: unknown, template: unknown): unknown {
+/** siteName : nom de boutique du pied de page quand la page n'en a pas encore. */
+export function applyTemplate(current: unknown, template: unknown, siteName?: string): unknown {
   const page = (current ?? {}) as PageData;
   const model = structuredClone(template) as PageData;
   const currentRoot = page.root?.props ?? {};
@@ -20,7 +21,8 @@ export function applyTemplate(current: unknown, template: unknown): unknown {
     if (currentRoot[key] !== undefined) rootProps[key] = currentRoot[key];
   }
 
-  const shopName = page.content?.find((block) => block.type === "Footer")?.props.shopName;
+  const kept = page.content?.find((block) => block.type === "Footer")?.props.shopName;
+  const shopName = typeof kept === "string" && kept.trim() !== "" ? kept : siteName;
 
   // Nouveaux identifiants, et correspondance des ancres (#produit-<id>) à réécrire.
   const anchors = new Map<string, string>();

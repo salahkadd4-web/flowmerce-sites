@@ -36,8 +36,14 @@ export async function createSiteForUser(
       // upsert : un seul tenant par utilisateur (Tenant.ownerUserId unique).
       const tenant = await tx.tenant.upsert({
         where: { ownerUserId: user.id },
-        // Accord pour l'IA : seule une case cochée le donne ; laissée vide, rien ne change.
-        update: input.aiTrainingConsent ? { aiTrainingConsent: true, aiTrainingConsentAt: new Date() } : {},
+        // Accord pour l'IA : la case du formulaire (cochée d'après l'accord déjà donné)
+        // le donne ou le retire ; non transmise, rien ne change.
+        update:
+          input.aiTrainingConsent === true
+            ? { aiTrainingConsent: true, aiTrainingConsentAt: new Date() }
+            : input.aiTrainingConsent === false
+              ? { aiTrainingConsent: false, aiTrainingConsentAt: null }
+              : {},
         create: {
           ownerUserId: user.id,
           name: user.name ?? user.email,

@@ -330,7 +330,7 @@ function EditorLayout({
       </div>
       <PageSettingsDialog open={settingsOpen} onClose={() => onSettings(false)} />
       <AddSectionDialog open={addOpen} onClose={() => onAdd(false)} />
-      <TemplatesDialog open={templatesOpen} onClose={() => onTemplates(false)} />
+      <TemplatesDialog open={templatesOpen} siteName={site.name} onClose={() => onTemplates(false)} />
     </div>
   );
 }
