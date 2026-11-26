@@ -1,4 +1,4 @@
-import { axesFromInitial, renameStockKeys, toSubmit, type EditableAxis } from "./option-editor";
+import { axesFromInitial, duplicateValues, stockRows, stocksForSubmit, stocksFromInitial, toSubmit, type EditableAxis } from "./option-editor";
 
 function edit(axes: EditableAxis[], change: (axes: EditableAxis[]) => void): EditableAxis[] {
   const copy = structuredClone(axes);
@@ -34,30 +34,46 @@ describe("toSubmit", () => {
     expect(toSubmit(edited).renames).toEqual([]);
   });
 
-  it("ignore les valeurs vides et retire les doublons", () => {
-    const edited = edit(axesFromInitial([{ name: "Taille", values: ["39", "40"] }]), (axes) => {
-      axes[0].values[1].text = " 39 ";
+  it("ignore les valeurs vides", () => {
+    const edited = edit(axesFromInitial([{ name: "Taille", values: ["39"] }]), (axes) => {
       axes[0].values.push({ key: "vide", from: null, text: "  " });
     });
     expect(toSubmit(edited).optionAxes).toEqual([{ name: "Taille", values: ["39"] }]);
-    // « 40 » retapé « 39 » rejoint une valeur existante : ce n'est pas un renommage.
-    expect(toSubmit(edited).renames).toEqual([]);
   });
 });
 
-describe("renameStockKeys", () => {
-  it("fait suivre le stock saisi au renommage", () => {
-    const before = axesFromInitial([{ name: "Couleur", values: ["Rouge", "Bleu"] }]);
-    const after = edit(before, (axes) => {
-      axes[0].values[0].text = "Bordeaux";
+describe("duplicateValues", () => {
+  it("signale deux valeurs au même texte dans une option", () => {
+    const edited = edit(axesFromInitial([{ name: "Taille", values: ["39", "40"] }]), (axes) => {
+      axes[0].values[1].text = " 39 ";
     });
-    expect(renameStockKeys({ "Couleur=Rouge": "7", "Couleur=Bleu": "2" }, before, after)).toEqual({
-      "Couleur=Bordeaux": "7",
-      "Couleur=Bleu": "2",
+    expect(duplicateValues(edited)).toEqual(["39"]);
+    expect(duplicateValues(axesFromInitial([{ name: "Taille", values: ["39", "40"] }]))).toEqual([]);
+  });
+});
+
+describe("stocks par identité", () => {
+  it("le stock suit la valeur retapée, sans toucher celle dont le texte est traversé", () => {
+    const loaded = axesFromInitial([{ name: "Couleur", values: ["Rouge", "Rouge foncé"] }]);
+    const stocks = stocksFromInitial({ "Couleur=Rouge": 7, "Couleur=Rouge foncé": 3 }, loaded);
+    // « Rouge foncé » effacé jusqu'à « Rouge », puis retapé « Rouge vif » : les stocks ne bougent pas.
+    const passing = edit(loaded, (axes) => {
+      axes[0].values[1].text = "Rouge";
     });
+    expect(stockRows(passing).map((row) => stocks[row.id])).toEqual(["7", "3"]);
+    const final = edit(loaded, (axes) => {
+      axes[0].values[1].text = "Rouge vif";
+    });
+    expect(stocksForSubmit(stocks, final)).toEqual({ "Couleur=Rouge": 7, "Couleur=Rouge vif": 3 });
   });
 
-  it("garde le stock du produit sans option", () => {
-    expect(renameStockKeys({ "": "4" }, [], [])).toEqual({ "": "4" });
+  it("une valeur ajoutée part de zéro, le produit sans option garde son stock", () => {
+    const loaded = axesFromInitial([]);
+    expect(stocksForSubmit(stocksFromInitial({ "": 4 }, loaded), loaded)).toEqual({ "": 4 });
+    const colors = axesFromInitial([{ name: "Couleur", values: ["Rouge"] }]);
+    const added = edit(colors, (axes) => {
+      axes[0].values.push({ key: "n", from: null, text: "Vert" });
+    });
+    expect(stocksForSubmit(stocksFromInitial({ "Couleur=Rouge": 2 }, colors), added)).toEqual({ "Couleur=Rouge": 2, "Couleur=Vert": 0 });
   });
 });

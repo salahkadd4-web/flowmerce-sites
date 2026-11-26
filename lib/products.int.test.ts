@@ -155,10 +155,12 @@ describe("renommer une option", () => {
     );
   });
 
-  it("un renommage vers une valeur existante ne laisse pas de variante orpheline", async () => {
+  // Le formulaire refuse deux valeurs identiques : une collision veut dire que la valeur
+  // d'origine a été retirée (« Bleu » supprimé, « Rouge » retapé « Bleu »).
+  it("une valeur retirée puis reprise par un renommage : la variante renommée l'emporte", async () => {
     const created = await createProductForUser(A, COLORS);
     if (!created.ok) throw new Error();
-    const bleu = (await variantsOf(created.productId)).get("Bleu")!.id;
+    const rouge = (await variantsOf(created.productId)).get("Rouge")!.id;
     await updateProductForUser(A, created.productId, {
       ...COLORS,
       optionAxes: [{ name: "Couleur", values: ["Bleu"] }],
@@ -167,7 +169,8 @@ describe("renommer une option", () => {
       renames: [{ from: "Couleur", to: "Couleur", values: { Rouge: "Bleu" } }],
     });
     const variants = await prisma.variant.findMany({ where: { productId: created.productId } });
-    expect(variants.map((v) => v.id)).toEqual([bleu]);
+    expect(variants.map((v) => v.id)).toEqual([rouge]);
+    expect(variants[0].options).toEqual({ Couleur: "Bleu" });
   });
 
   it("supprime la variante d'une valeur retirée", async () => {

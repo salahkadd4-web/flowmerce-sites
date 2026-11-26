@@ -67,9 +67,11 @@ export async function updateProductForUser(userId: string, productId: string, in
     const options = v.options as Record<string, string>;
     const loadedKey = variantKey(options);
     const key = variantKey(applyRenames(options, data.renames ?? []));
-    // Renommée vers une valeur qui existe déjà : la variante non renommée l'emporte,
-    // l'autre est supprimée comme une valeur retirée.
-    if (current.has(key) && loadedKey !== key) continue;
+    // Deux variantes pour une même clé : le formulaire refuse les valeurs en double, donc
+    // la valeur d'origine a été retirée et une autre renommée à sa place. La variante
+    // renommée l'emporte (elle garde ses commandes) ; l'autre est supprimée.
+    const taken = current.get(key);
+    if (taken && taken.loadedKey !== key) continue;
     current.set(key, { ...v, loadedKey });
   }
   const kept = new Set([...current].filter(([key]) => wanted.has(key)).map(([, v]) => v.id));

@@ -8,8 +8,8 @@ import { AlertTriangle, Loader2, Plus, Trash2, X } from "lucide-react";
 import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, HINT, LABEL, Notice } from "@/components/dashboard/ui";
 import { ImageUploader } from "@/components/media/ImageUploader";
 import type { MediaValue } from "@/blocks/shared";
-import { buildVariants, MAX_PRODUCT_IMAGES, parseOptionValues, variantKey } from "@/lib/product-input";
-import { axesFromInitial, renameStockKeys, toSubmit, type EditableAxis } from "./option-editor";
+import { MAX_PRODUCT_IMAGES, parseOptionValues } from "@/lib/product-input";
+import { axesFromInitial, duplicateValues, stockRows, stocksForSubmit, stocksFromInitial, toSubmit, type EditableAxis } from "./option-editor";
 import { saveProduct } from "./actions";
 
 export type ProductFormValues = {
@@ -31,23 +31,16 @@ export function ProductForm({ productId, initial }: { productId: string | null; 
   const [price, setPrice] = useState(initial.price?.toString() ?? "");
   const [comparePrice, setComparePrice] = useState(initial.comparePrice?.toString() ?? "");
   const [images, setImages] = useState(initial.images);
-  const [axes, setAxesState] = useState<EditableAxis[]>(() => axesFromInitial(initial.optionAxes));
-  const [stocks, setStocks] = useState<Record<string, string>>(
-    Object.fromEntries(Object.entries(initial.stocks).map(([k, v]) => [k, String(v)])),
-  );
+  const [axes, setAxes] = useState<EditableAxis[]>(() => axesFromInitial(initial.optionAxes));
+  // Stocks rangés par identité de valeur (jamais par libellé) : retaper une valeur ne
+  // prend pas le stock d'une autre au passage.
+  const [stocks, setStocks] = useState<Record<string, string>>(() => stocksFromInitial(initial.stocks, axes));
   const [active, setActive] = useState(initial.active);
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const submitted = useMemo(() => toSubmit(axes), [axes]);
-  const variants = useMemo(() => buildVariants(submitted.optionAxes), [submitted]);
-
-  /** Modifie les options ; les stocks déjà saisis suivent un renommage. */
-  function setAxes(change: (axes: EditableAxis[]) => EditableAxis[]) {
-    const next = change(axes);
-    setStocks((current) => ({ ...current, ...renameStockKeys(current, axes, next) }));
-    setAxesState(next);
-  }
+  const rows = useMemo(() => stockRows(axes), [axes]);
   const updateAxis = (axisKey: string, change: (axis: EditableAxis) => EditableAxis) =>
     setAxes((list) => list.map((axis) => (axis.key === axisKey ? change(axis) : axis)));
   /** « 38, 39, 40 » tapé ou collé dans la case d'ajout : une valeur par élément. */
@@ -63,6 +56,12 @@ export function ProductForm({ productId, initial }: { productId: string | null; 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    // Deux valeurs identiques dans une option : on ne devine pas laquelle garder.
+    const duplicates = duplicateValues(axes);
+    if (duplicates.length > 0) {
+      setError({ field: "optionAxes", message: `Valeurs en double : ${duplicates.join(", ")}` });
+      return;
+    }
     const input = {
       name,
       description,
@@ -72,7 +71,7 @@ export function ProductForm({ productId, initial }: { productId: string | null; 
       optionAxes: submitted.optionAxes,
       // Valeurs ou options retapées : leurs variantes gardent stock et commandes.
       ...(productId ? { renames: submitted.renames } : {}),
-      stocks: Object.fromEntries(variants.map((v) => [variantKey(v), toNumber(stocks[variantKey(v)] ?? "") ?? 0])),
+      stocks: stocksForSubmit(stocks, axes),
       // Stock affiché à l'ouverture : seul l'écart est appliqué, les confirmations
       // faites pendant l'édition ne sont pas effacées.
       ...(productId ? { stocksLoaded: initial.stocks } : {}),
@@ -219,23 +218,20 @@ export function ProductForm({ productId, initial }: { productId: string | null; 
       <div>
         <p className={LABEL}>Stock</p>
         <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-control border border-line p-0">
-          {variants.map((options) => {
-            const key = variantKey(options);
-            const label = Object.values(options).join(" / ") || "Stock du produit";
-            return (
-              <li key={key} className="flex items-center justify-between gap-4 px-3 py-2">
-                <label htmlFor={`stock-${key}`} className="text-[14px] text-ink">{label}</label>
-                <input
-                  id={`stock-${key}`}
-                  className={`${FIELD} w-28`}
-                  inputMode="numeric"
-                  value={stocks[key] ?? "0"}
-                  disabled={pending}
-                  onChange={(e) => setStocks((s) => ({ ...s, [key]: e.target.value.replace(/[^\d]/g, "") }))}
-                />
-              </li>
-            );
-          })}
+          {rows.map((row, index) => (
+            <li key={row.id} className="flex items-center justify-between gap-4 px-3 py-2">
+              <label htmlFor={`stock-${index}`} className="text-[14px] text-ink">{row.label}</label>
+              <input
+                id={`stock-${index}`}
+                aria-label={`Stock : ${row.label}`}
+                className={`${FIELD} w-28`}
+                inputMode="numeric"
+                value={stocks[row.id] ?? "0"}
+                disabled={pending}
+                onChange={(e) => setStocks((s) => ({ ...s, [row.id]: e.target.value.replace(/[^\d]/g, "") }))}
+              />
+            </li>
+          ))}
         </ul>
         <p className={HINT}>Le stock baisse quand vous confirmez une commande, pas quand l&apos;acheteur commande.</p>
         {errorFor("stocks")}
