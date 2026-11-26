@@ -196,3 +196,31 @@ describe("assistant : site en arabe", () => {
     expect(await prisma.site.findUniqueOrThrow({ where: { id: result.siteId } })).toMatchObject({ locale: "fr" });
   });
 });
+
+describe("assistant : boutique", () => {
+  it("crée une boutique avec ses pages À propos, Contact et Conditions, liées par le menu", async () => {
+    const result = await createSiteForUser(USER, { name: "Ma Boutique", subdomain: "ma-boutique-b", templateId: "boutique", type: "STORE", phone: "0555 12 34 56" });
+    if (!result.ok) throw new Error(result.error);
+    expect(await prisma.site.findUniqueOrThrow({ where: { id: result.siteId } })).toMatchObject({ type: "STORE" });
+    const pages = await prisma.page.findMany({ where: { siteId: result.siteId }, orderBy: { createdAt: "asc" } });
+    expect(pages.map((p) => p.slug)).toEqual(["", "a-propos", "contact", "conditions-de-vente"]);
+    // Les nouvelles pages reprennent l'en-tête (avec le panier) et le pied de page de l'accueil.
+    const about = pages[1].draft as { content: { type: string; props: { showCart?: boolean; phone?: string } }[] };
+    expect(about.content[0]).toMatchObject({ type: "Header", props: { showCart: true } });
+    expect(about.content.at(-1)).toMatchObject({ type: "Footer", props: { phone: "0555 12 34 56" } });
+  });
+
+  it("une boutique en arabe : pages aux titres arabes", async () => {
+    const result = await createSiteForUser(USER, { name: "متجري", subdomain: "boutique-ar", templateId: "boutique", type: "STORE", locale: "ar" });
+    if (!result.ok) throw new Error(result.error);
+    const titles = (await prisma.page.findMany({ where: { siteId: result.siteId, slug: { not: "" } }, orderBy: { createdAt: "asc" } })).map((p) => p.title);
+    expect(titles).toEqual(["من نحن", "اتصل بنا", "شروط البيع"]);
+  });
+
+  it("une landing page n'a pas d'autres pages", async () => {
+    const result = await createSiteForUser(USER, { name: "Landing", subdomain: "landing-seule" });
+    if (!result.ok) throw new Error(result.error);
+    expect(await prisma.page.count({ where: { siteId: result.siteId } })).toBe(1);
+    expect(await prisma.site.findUniqueOrThrow({ where: { id: result.siteId } })).toMatchObject({ type: "LANDING" });
+  });
+});

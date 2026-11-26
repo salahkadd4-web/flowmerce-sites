@@ -25,6 +25,15 @@ type Props = { rootDomain: string; protocol: "http" | "https"; port?: string; te
 
 type Mode = "now" | "later";
 
+const SITE_TYPES = [
+  { value: "LANDING", label: "Landing page", hint: "Un produit, la commande sur la page." },
+  { value: "STORE", label: "Boutique", hint: "Plusieurs produits, un catalogue et un panier." },
+] as const;
+
+/** Modèles proposés selon le type : le modèle « Boutique » pour une boutique, les autres pour une landing page. */
+const fitsType = (template: TemplateCard, type: "LANDING" | "STORE") =>
+  template.id.startsWith("perso:") || (type === "STORE" ? template.id === "boutique" : template.id !== "boutique");
+
 const LOCALES = [
   { value: "fr", label: "Français" },
   { value: "ar", label: "العربية" },
@@ -41,6 +50,8 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
   // Le sous-domaine suit le nom tant que le vendeur ne l'a pas modifié lui-même.
   const [subdomainEdited, setSubdomainEdited] = useState(false);
   const [locale, setLocale] = useState<"fr" | "ar">("fr");
+  const [siteType, setSiteType] = useState<"LANDING" | "STORE">("LANDING");
+  const shownTemplates = templates.filter((template) => fitsType(template, siteType));
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const [productMode, setProductMode] = useState<Mode>("now");
   const [photo, setPhoto] = useState<MediaValue[]>([]);
@@ -133,6 +144,36 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
           </p>
           <FieldError id="site-subdomain-error" message={errorOf("subdomain")} />
         </div>
+        <fieldset className="m-0 border-0 p-0">
+          <legend className={LABEL}>Type de site</legend>
+          <input type="hidden" name="siteType" value={siteType} />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {SITE_TYPES.map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer flex-col gap-0.5 rounded-card border-2 p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${
+                  siteType === option.value ? "border-brand bg-brand-soft" : "border-line hover:border-brand/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="site-type-choice"
+                  checked={siteType === option.value}
+                  disabled={pending}
+                  onChange={() => {
+                    setSiteType(option.value);
+                    // Le modèle suit le type : « Boutique » pour une boutique, le premier des autres sinon.
+                    const first = templates.find((template) => fitsType(template, option.value));
+                    if (first && !fitsType(templates.find((t) => t.id === templateId) ?? first, option.value)) setTemplateId(first.id);
+                  }}
+                  className="sr-only"
+                />
+                <span className="text-[14px] font-bold text-ink">{option.label}</span>
+                <span className="text-[12px] text-body">{option.hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <fieldset className="m-0 border-0 p-0" aria-describedby="site-locale-hint">
           <legend className={LABEL}>Langue du site</legend>
           <div className="flex flex-wrap gap-2">
@@ -181,7 +222,7 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
         <fieldset aria-describedby={errorOf("template") ? "site-template-error" : undefined} className="m-0 border-0 p-0">
           <legend className="sr-only">Modèle</legend>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {templates.map((template) => {
+            {shownTemplates.map((template) => {
               const checked = template.id === templateId;
               return (
                 <label
@@ -221,7 +262,15 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
       </StepPanel>
 
       {/* 3. Produit */}
-      <StepPanel shown={step === 2} title="Votre produit" hint="Le produit que la page va vendre. Vous ajouterez options (tailles, couleurs) et autres photos dans Produits.">
+      <StepPanel
+        shown={step === 2}
+        title={siteType === "STORE" ? "Votre premier produit" : "Votre produit"}
+        hint={
+          siteType === "STORE"
+            ? "Le premier produit de votre catalogue. Vous ajouterez les autres, leurs options et leurs photos dans Produits."
+            : "Le produit que la page va vendre. Vous ajouterez options (tailles, couleurs) et autres photos dans Produits."
+        }
+      >
         <input type="hidden" name="productMode" value={productMode} />
         <ModeChoice name="product" value={productMode} onChange={setProductMode} now="Je l'ajoute maintenant" later="Plus tard" disabled={pending} />
         {productMode === "now" && (

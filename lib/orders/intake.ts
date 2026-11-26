@@ -24,11 +24,23 @@ const TOO_MANY = "Trop de commandes en peu de temps. Réessayez plus tard.";
 
 const utm = z.string().max(100);
 
-export const orderInputSchema = z.object({
-  idempotencyKey: z.string().uuid(),
+/** Articles d'un panier : 20 lignes au plus. */
+export const MAX_CART_LINES = 20;
+
+const lineSchema = z.object({
   productId: z.string().min(1).max(40),
   variantId: z.string().min(1).max(40),
   quantity: z.number().int().min(1).max(MAX_QUANTITY),
+});
+
+export const orderInputSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+  // Landing page : un produit (productId, variantId, quantity). Boutique : le panier
+  // (items). Le serveur relit prix et stock dans les deux cas.
+  productId: z.string().min(1).max(40).optional(),
+  variantId: z.string().min(1).max(40).optional(),
+  quantity: z.number().int().min(1).max(MAX_QUANTITY).optional(),
+  items: z.array(lineSchema).min(1).max(MAX_CART_LINES).optional(),
   customerName: z.string().trim().min(2).max(80),
   phone: z.string().max(30),
   wilayaCode: z.number().int().min(1).max(69),
@@ -84,6 +96,11 @@ export async function createOrder(
     return fail(400, FIELD_ERRORS[field] ?? "Formulaire incomplet", FIELD_ERRORS[field] ? field : undefined);
   }
   const input = parsed.data;
+  const fromCart = input.items !== undefined;
+  const lines =
+    input.items ??
+    (input.productId && input.variantId && input.quantity ? [{ productId: input.productId, variantId: input.variantId, quantity: input.quantity }] : null);
+  if (!lines) return fail(400, FIELD_ERRORS.variantId!, "variantId");
 
   // Robots : champ piège rempli ou formulaire envoyé trop vite. Message générique.
   if (input.website !== "" || input.elapsedMs < MIN_FILL_MS) {
@@ -107,12 +124,23 @@ export async function createOrder(
   const ipKey = `order:ip:${site.id}:${ctx.ip ?? "unknown"}`;
   if (!(await hitRateLimit(ipKey, IP_LIMIT.count, IP_LIMIT.windowSeconds))) return fail(429, TOO_MANY);
 
-  const variant = await prisma.variant.findFirst({
-    where: { id: input.variantId, productId: input.productId, product: { tenantId: site.tenantId, active: true } },
+  const variants = await prisma.variant.findMany({
+    where: { id: { in: [...new Set(lines.map((line) => line.variantId))] }, product: { tenantId: site.tenantId, active: true } },
     include: { product: { select: { name: true, price: true } } },
   });
-  if (!variant) return fail(404, "Produit introuvable");
-  if (variant.stock < input.quantity) return fail(409, "Ce choix est en rupture de stock", "variantId");
+  const byId = new Map(variants.map((variant) => [variant.id, variant]));
+  if (lines.some((line) => byId.get(line.variantId)?.productId !== line.productId)) return fail(404, "Produit introuvable");
+  // Le même choix sur plusieurs lignes compte une fois, quantités additionnées.
+  const wanted = new Map<string, number>();
+  for (const line of lines) wanted.set(line.variantId, (wanted.get(line.variantId) ?? 0) + line.quantity);
+  for (const [variantId, quantity] of wanted) {
+    const variant = byId.get(variantId)!;
+    if (variant.stock < quantity) {
+      return fromCart
+        ? fail(409, `« ${variant.product.name} » : rupture de stock pour ce choix`, "items")
+        : fail(409, "Ce choix est en rupture de stock", "variantId");
+    }
+  }
 
   const rate = await prisma.shippingRate.findUnique({
     where: { siteId_wilayaCode: { siteId: site.id, wilayaCode: input.wilayaCode } },
@@ -130,7 +158,8 @@ export async function createOrder(
   }
 
   const shippingFee = input.deliveryType === "OFFICE" ? rate.office! : rate.home;
-  const { subtotal, total } = computeTotals({ unitPrice: variant.product.price, quantity: input.quantity, shippingFee });
+  const subtotal = lines.reduce((sum, line) => sum + byId.get(line.variantId)!.product.price * line.quantity, 0);
+  const { total } = computeTotals({ unitPrice: subtotal, quantity: 1, shippingFee });
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const reference = newOrderReference();
@@ -154,16 +183,17 @@ export async function createOrder(
           userAgent: ctx.userAgent?.slice(0, 300) ?? null,
           source: input.source ?? Prisma.DbNull,
           items: {
-            create: [
-              {
-                productId: input.productId,
+            create: lines.map((line) => {
+              const variant = byId.get(line.variantId)!;
+              return {
+                productId: line.productId,
                 variantId: variant.id,
                 productName: variant.product.name,
                 options: variant.options as Prisma.InputJsonValue,
                 unitPrice: variant.product.price,
-                quantity: input.quantity,
-              },
-            ],
+                quantity: line.quantity,
+              };
+            }),
           },
           events: { create: [{ from: null, to: "NEW", actor: "client" }] },
         },

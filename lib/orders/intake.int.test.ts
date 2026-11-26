@@ -265,3 +265,55 @@ describe("limitation de débit", () => {
     expect(results[5]).toMatchObject({ ok: false, status: 429 });
   });
 });
+
+describe("panier : une commande, plusieurs articles", () => {
+  const cart = (items: unknown[], overrides: Record<string, unknown> = {}) => {
+    const { productId: _p, variantId: _v, quantity: _q, ...rest } = body(overrides);
+    return { ...rest, items };
+  };
+
+  it("crée une seule commande avec une ligne par article, prix et total recalculés", async () => {
+    const second = await createProductForUser(A.id, {
+      name: "Ceinture",
+      description: "",
+      price: 1200,
+      comparePrice: null,
+      images: [],
+      optionAxes: [],
+      stocks: { "": 5 },
+      active: true,
+    });
+    if (!second.ok) throw new Error(second.error);
+    const secondVariant = (await prisma.variant.findFirstOrThrow({ where: { productId: second.productId } })).id;
+
+    const result = await createOrder(ctx(), cart([
+      { productId, variantId: variant40, quantity: 2 },
+      { productId: second.productId, variantId: secondVariant, quantity: 1, unitPrice: 1 },
+    ]));
+    if (!result.ok) throw new Error(result.error);
+    const order = await prisma.order.findUniqueOrThrow({ where: { reference: result.reference }, include: { items: { orderBy: { unitPrice: "desc" } } } });
+    expect(order).toMatchObject({ subtotal: 2500 * 2 + 1200, shippingFee: 400, total: 2500 * 2 + 1200 + 400 });
+    expect(order.items.map((item) => [item.productName, item.quantity, item.unitPrice])).toEqual([
+      ["Chaussure cuir", 2, 2500],
+      ["Ceinture", 1, 1200],
+    ]);
+  });
+
+  it("refuse un article épuisé en le nommant, et le même article compté une fois", async () => {
+    expect(await createOrder(ctx(), cart([{ productId, variantId: variant39, quantity: 1 }]))).toMatchObject({ ok: false, status: 409, field: "items" });
+    // 2 + 2 du même choix dépassent le stock de 3.
+    const doubled = await createOrder(ctx(), cart([{ productId, variantId: variant40, quantity: 2 }, { productId, variantId: variant40, quantity: 2 }]));
+    expect(doubled).toMatchObject({ ok: false, status: 409, error: expect.stringContaining("Chaussure cuir") });
+  });
+
+  it("refuse un article d'un autre vendeur, un panier vide ou trop grand", async () => {
+    expect(await createOrder(ctx(), cart([{ productId: otherProductId, variantId: otherVariant, quantity: 1 }]))).toMatchObject({ ok: false, status: 404 });
+    expect(await createOrder(ctx(), cart([]))).toMatchObject({ ok: false, status: 400 });
+    const many = Array.from({ length: 21 }, () => ({ productId, variantId: variant40, quantity: 1 }));
+    expect(await createOrder(ctx(), cart(many))).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it("la commande d'un seul produit (landing page) marche comme avant", async () => {
+    expect(await createOrder(ctx(), body())).toMatchObject({ ok: true });
+  });
+});

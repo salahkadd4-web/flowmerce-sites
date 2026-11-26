@@ -14,6 +14,8 @@ export type PublicSite = {
   subdomain: string;
   locale: string;
   theme: unknown;
+  /** Landing page (un produit, commande sur la page) ou boutique (panier). */
+  type: "LANDING" | "STORE";
 };
 
 /**
@@ -30,7 +32,7 @@ export async function findPublishedSiteByHost(
 
   return prisma.site.findFirst({
     where: { subdomain, status: "PUBLISHED" },
-    select: { id: true, tenantId: true, name: true, subdomain: true, locale: true, theme: true },
+    select: { id: true, tenantId: true, name: true, subdomain: true, locale: true, theme: true, type: true },
   });
 }
 

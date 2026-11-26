@@ -196,6 +196,25 @@ export const ARABIC: Record<string, Overrides> = {
   },
 };
 
+ARABIC.boutique = {
+  root: { lang: "ar", headingFont: "cairo", bodyFont: "tajawal", stickyLabel: "" },
+  blocks: {
+    "entete-boutique": {
+      shopName: "متجري",
+      links: [{ label: "الرئيسية" }, { label: "منتجاتنا" }, { label: "من نحن" }, { label: "اتصل بنا" }],
+    },
+    "hero-boutique": { title: "تشكيلة جديدة", subtitle: "<p>قطع مختارة بعناية، تصلك إلى كل الجزائر. تدفع عند الاستلام.</p>", buttonLabel: "شاهد المنتجات" },
+    catalogue: { title: "منتجاتنا" },
+    "garanties-boutique": {
+      ...GUARANTEES,
+      items: [GUARANTEES.items[0], GUARANTEES.items[1], { title: "استبدال خلال 7 أيام", text: "تريد تغيير المقاس أو اللون؟ نتكفّل بالاستبدال." }],
+    },
+    "avis-boutique": reviews(["اسم الزبون", "الولاية", "ضع هنا رأي زبون حقيقي: ما أعجبه، التوصيل، الجودة."]),
+    "faq-boutique": faq({ question: "هل يمكنني طلب عدة منتجات؟", answer: "نعم: أضفها إلى السلة ثم أرسل طلباً واحداً. تُحتسب مصاريف التوصيل مرة واحدة." }),
+    "pied-boutique": { shopName: "متجري", returnPolicy: "<p>استبدال أو استرجاع خلال 7 أيام من التوصيل، لمنتج غير مستعمل وفي تغليفه الأصلي.</p>" },
+  },
+};
+
 function merge(base: unknown, patch: unknown): unknown {
   if (Array.isArray(base) && Array.isArray(patch)) {
     return patch.length >= base.length

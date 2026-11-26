@@ -1,0 +1,258 @@
+{
+  "root": {
+    "props": {
+      "title": "",
+      "lang": "fr",
+      "headingFont": "montserrat",
+      "bodyFont": "montserrat",
+      "brandColor": "#1f2a44",
+      "corners": "rounded",
+      "stickyOrder": false,
+      "stickyLabel": ""
+    }
+  },
+  "content": [
+    {
+      "type": "Header",
+      "props": {
+        "id": "entete-boutique",
+        "shopName": "Ma boutique",
+        "logo": null,
+        "links": [
+          {
+            "label": "Accueil",
+            "href": "/"
+          },
+          {
+            "label": "Nos produits",
+            "href": "/#catalogue"
+          },
+          {
+            "label": "À propos",
+            "href": "/a-propos"
+          },
+          {
+            "label": "Contact",
+            "href": "/contact"
+          }
+        ],
+        "showCart": true,
+        "sticky": true,
+        "typography": {
+          "titleSize": "m",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "compact",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Hero",
+      "props": {
+        "id": "hero-boutique",
+        "title": "Nouvelle collection",
+        "subtitle": "<p>Des pièces choisies avec soin, livrées partout en Algérie. Vous payez à la livraison.</p>",
+        "image": null,
+        "imageAlt": "",
+        "imageWidth": 100,
+        "imageHeight": null,
+        "buttonLabel": "Voir les produits",
+        "buttonHref": "/#catalogue",
+        "align": "center",
+        "typography": {
+          "titleSize": "xl",
+          "titleColor": "#ffffff",
+          "textSize": "l",
+          "textColor": "#ffffff"
+        },
+        "button": {
+          "color": "#ffffff",
+          "textColor": "#1f2a44",
+          "size": "l",
+          "width": "auto"
+        },
+        "style": {
+          "background": "image",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": {
+            "url": "/templates/mode/banniere.webp",
+            "width": 1920,
+            "height": 1280
+          },
+          "overlay": 50,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Catalogue",
+      "props": {
+        "id": "catalogue",
+        "title": "Nos produits",
+        "selection": "all",
+        "chosen": [],
+        "columns": "3",
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "wide"
+        }
+      }
+    },
+    {
+      "type": "Features",
+      "props": {
+        "id": "garanties-boutique",
+        "title": "Commandez l'esprit tranquille",
+        "items": [
+          {
+            "icon": "truck",
+            "title": "Livraison 69 wilayas",
+            "text": "À domicile ou au bureau de livraison le plus proche."
+          },
+          {
+            "icon": "banknote",
+            "title": "Paiement à la livraison",
+            "text": "Vous réglez en espèces, une fois le colis entre vos mains."
+          },
+          {
+            "icon": "rotate",
+            "title": "Échange sous 7 jours",
+            "text": "Taille ou couleur à changer ? Nous organisons l'échange."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#1f2a44",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Reviews",
+      "props": {
+        "id": "avis-boutique",
+        "title": "Ils nous ont fait confiance",
+        "showAverage": true,
+        "items": [
+          {
+            "name": "Prénom du client",
+            "city": "Wilaya",
+            "rating": 5,
+            "text": "Remplacez ce texte par l'avis d'un vrai client : ce qu'il a aimé, la livraison, la qualité."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#f6f7fb",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "faq-boutique",
+        "title": "Questions fréquentes",
+        "items": [
+          {
+            "question": "Quand vais-je recevoir ma commande ?",
+            "answer": "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse."
+          },
+          {
+            "question": "Comment se passe le paiement ?",
+            "answer": "En espèces, à la livraison. Vous ne payez rien en ligne."
+          },
+          {
+            "question": "Puis-je commander plusieurs articles ?",
+            "answer": "Oui : ajoutez-les au panier, puis passez une seule commande. Les frais de livraison sont comptés une fois."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Footer",
+      "props": {
+        "id": "pied-boutique",
+        "shopName": "Ma boutique",
+        "phone": "",
+        "email": "",
+        "facebook": "",
+        "instagram": "",
+        "tiktok": "",
+        "returnPolicy": "<p>Échange ou remboursement sous 7 jours après la livraison, article non utilisé et dans son emballage d'origine.</p>",
+        "typography": {
+          "titleSize": "m",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#1f2a44",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "normal",
+          "width": "normal"
+        }
+      }
+    }
+  ]
+}

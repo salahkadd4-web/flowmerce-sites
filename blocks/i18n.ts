@@ -63,6 +63,14 @@ export type BuyerText = {
   menu: string;
   homePage: string;
   cart: string;
+  addToCart: string;
+  addedToCart: string;
+  viewCart: string;
+  cartTitle: string;
+  cartEmpty: string;
+  continueShopping: string;
+  remove: string;
+  checkoutTitle: string;
   errors: {
     generic: string;
     network: string;
@@ -74,6 +82,7 @@ export type BuyerText = {
     commune: string;
     address: string;
     deliveryType: string;
+    items: string;
   };
 };
 
@@ -124,6 +133,14 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     menu: "Menu",
     homePage: "Accueil",
     cart: "Panier",
+    addToCart: "Ajouter au panier",
+    addedToCart: "Ajouté au panier.",
+    viewCart: "Voir le panier",
+    cartTitle: "Votre panier",
+    cartEmpty: "Votre panier est vide.",
+    continueShopping: "Continuer mes achats",
+    remove: "Retirer",
+    checkoutTitle: "Vos coordonnées pour la livraison",
     errors: {
       generic: "La commande n'a pas pu être envoyée. Réessayez.",
       network: "Connexion impossible. Vérifiez votre réseau et réessayez : votre commande ne sera pas envoyée deux fois.",
@@ -135,6 +152,7 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
       commune: "Choisissez votre commune.",
       address: "Indiquez votre adresse.",
       deliveryType: "Choisissez un mode de livraison.",
+      items: "Un article du panier n'est plus disponible dans la quantité choisie. Modifiez le panier et réessayez.",
     },
   },
   ar: {
@@ -183,6 +201,14 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     menu: "القائمة",
     homePage: "الرئيسية",
     cart: "السلة",
+    addToCart: "أضف إلى السلة",
+    addedToCart: "أُضيف إلى السلة.",
+    viewCart: "عرض السلة",
+    cartTitle: "سلتك",
+    cartEmpty: "سلتك فارغة.",
+    continueShopping: "مواصلة التسوق",
+    remove: "حذف",
+    checkoutTitle: "معلوماتك للتوصيل",
     errors: {
       generic: "تعذّر إرسال الطلب. حاول مرة أخرى.",
       network: "تعذّر الاتصال. تحقّق من الشبكة وحاول مرة أخرى: لن يُرسَل طلبك مرتين.",
@@ -194,6 +220,7 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
       commune: "اختر بلديتك.",
       address: "أدخل عنوانك.",
       deliveryType: "اختر طريقة التوصيل.",
+      items: "أحد منتجات السلة لم يعد متوفراً بالكمية المختارة. عدّل السلة وحاول مرة أخرى.",
     },
   },
 };

@@ -48,6 +48,10 @@ const BUYER_CLIENT_MODULES = [
   path.join("blocks", "countdown", "CountdownTimer.tsx"),
   // Bouton « Commander » collé en bas du téléphone.
   path.join("blocks", "root", "StickyOrderButton.tsx"),
+  // Panier de la boutique : pastille de l'en-tête, ajout au panier, page du panier.
+  path.join("blocks", "cart", "CartCount.tsx"),
+  path.join("blocks", "cart", "AddToCart.tsx"),
+  path.join("blocks", "cart", "CartView.tsx"),
 ];
 
 it("la configuration Puck partagée n'importe que les composants client destinés à l'acheteur", () => {

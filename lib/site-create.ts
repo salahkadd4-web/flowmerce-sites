@@ -13,7 +13,23 @@ import { frenchErrorMap } from "@/lib/zod-fr";
 import { validateSubdomain } from "@/lib/subdomain";
 import { customTemplateForUser } from "@/lib/custom-templates";
 import { isPageLang, type PageLang } from "@/blocks/i18n";
+import { createSitePageForUser } from "@/lib/site-pages";
+import type { PageKind } from "@/lib/page-kinds";
 import { pageFromData, templateById, templateData } from "@/templates";
+
+/** Pages créées avec une boutique, dans la langue du site (adresses en lettres latines). */
+const STORE_PAGES: Record<PageLang, { title: string; slug: string; kind: PageKind }[]> = {
+  fr: [
+    { title: "À propos", slug: "a-propos", kind: "about" },
+    { title: "Contact", slug: "contact", kind: "contact" },
+    { title: "Conditions de vente", slug: "conditions-de-vente", kind: "terms" },
+  ],
+  ar: [
+    { title: "من نحن", slug: "a-propos", kind: "about" },
+    { title: "اتصل بنا", slug: "contact", kind: "contact" },
+    { title: "شروط البيع", slug: "conditions-de-vente", kind: "terms" },
+  ],
+};
 
 export type CreateSiteField = "name" | "subdomain" | "phone" | "template" | "productName" | "price" | "comparePrice" | "stock" | "shippingHome" | "shippingOffice";
 
@@ -81,6 +97,8 @@ export async function createSiteForUser(
     subdomain: string;
     templateId?: string;
     aiTrainingConsent?: boolean;
+    /** Landing page (un produit) ou boutique (catalogue, panier, pages À propos, Contact, Conditions). */
+    type?: "LANDING" | "STORE";
     /** Langue du site et de sa page (fr par défaut) : le modèle est pris dans cette langue. */
     locale?: PageLang;
     /** Assistant : téléphone de la boutique, mis dans le pied de page. */
@@ -99,6 +117,7 @@ export async function createSiteForUser(
   // Un modèle personnel (« perso:<id> ») n'est accepté que s'il appartient au vendeur.
   const templateId = input.templateId ?? "landing-fr";
   const locale: PageLang = isPageLang(input.locale) ? input.locale : "fr";
+  const siteType = input.type === "STORE" ? "STORE" : "LANDING";
   const builtIn = templateById(templateId);
   const source = templateId.startsWith("perso:") ? await customTemplateForUser(user.id, templateId.slice(6)) : builtIn ? templateData(builtIn, locale) : null;
   if (!source) return { ok: false, field: "template", error: "Choisissez un modèle" };
@@ -115,8 +134,9 @@ export async function createSiteForUser(
   const shipping = input.shipping ? parseShipping(input.shipping) : null;
   if (shipping && !shipping.ok) return shipping;
 
+  let created: { ok: true; siteId: string; pageId: string };
   try {
-    return await prisma.$transaction(async (tx) => {
+    created = await prisma.$transaction(async (tx) => {
       // upsert : un seul tenant par utilisateur (Tenant.ownerUserId unique).
       const tenant = await tx.tenant.upsert({
         where: { ownerUserId: user.id },
@@ -136,7 +156,7 @@ export async function createSiteForUser(
       });
 
       const site = await tx.site.create({
-        data: { tenantId: tenant.id, type: "LANDING", name, subdomain, theme: {}, locale },
+        data: { tenantId: tenant.id, type: siteType, name, subdomain, theme: {}, locale },
       });
 
       const draft = pageFromData(source, name) as { root?: { props?: Record<string, unknown> }; content?: { type: string; props: Record<string, unknown> }[] };
@@ -163,4 +183,13 @@ export async function createSiteForUser(
     }
     throw error;
   }
+
+  // Boutique : les pages liées par le menu du modèle, avec l'en-tête et le pied de page
+  // de l'accueil. Une page qui échouerait n'empêche pas d'ouvrir le site.
+  if (siteType === "STORE") {
+    for (const page of STORE_PAGES[locale]) {
+      await createSitePageForUser(user.id, created.siteId, page);
+    }
+  }
+  return created;
 }

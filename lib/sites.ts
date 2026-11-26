@@ -51,6 +51,7 @@ export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[
         activeProductIds: active,
         shippingCount: _count.shipping,
         status: site.status,
+        siteType: site.type,
       }),
     };
   });

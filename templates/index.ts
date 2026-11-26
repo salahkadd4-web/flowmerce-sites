@@ -5,6 +5,7 @@
 // (public/templates/<modèle>/), libres d'usage commercial (public/templates/CREDITS.md).
 
 import beaute from "./beaute.json";
+import boutique from "./boutique.json";
 import chaussures from "./chaussures.json";
 import landingFr from "./landing-fr.json";
 import maison from "./maison.json";
@@ -73,6 +74,14 @@ export const TEMPLATES: readonly TemplateInfo[] = [
     preview: "/templates/maison/apercu.webp",
     data: maison,
   },
+  {
+    id: "boutique",
+    name: "Boutique",
+    category: "Plusieurs produits",
+    description: "En-tête avec menu et panier, catalogue de vos produits, garanties, avis et FAQ.",
+    preview: null,
+    data: boutique,
+  },
 ];
 
 export function templateById(id: string): TemplateInfo | undefined {
@@ -80,7 +89,7 @@ export function templateById(id: string): TemplateInfo | undefined {
 }
 
 /**
- * Page d'un nouveau site à partir d'un modèle : le pied de page porte le nom du
+ * Page d'un nouveau site à partir d'un modèle : l'en-tête et le pied de page portent le nom du
  * site plutôt que la marque d'exemple du modèle. Le modèle lui-même n'est pas modifié.
  */
 export function pageFromTemplate(template: TemplateInfo, siteName: string, lang: PageLang = "fr"): unknown {
@@ -97,7 +106,7 @@ export function templateData(template: TemplateInfo, lang: PageLang): unknown {
 export function pageFromData(source: unknown, siteName: string): unknown {
   const data = structuredClone(source) as { content?: { type: string; props: Record<string, unknown> }[] };
   for (const block of data.content ?? []) {
-    if (block.type === "Footer") block.props.shopName = siteName;
+    if (block.type === "Footer" || block.type === "Header") block.props.shopName = siteName;
   }
   return data;
 }

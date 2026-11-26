@@ -5,6 +5,7 @@
 import Image from "next/image";
 import { Menu, ShoppingBag } from "lucide-react";
 import type { ReactNode } from "react";
+import { CartCount } from "@/blocks/cart/CartCount";
 import { BUYER_TEXT, type PageLang } from "@/blocks/i18n";
 import { hasPlainText } from "@/blocks/plain-text";
 import { Section } from "@/blocks/Section";
@@ -16,8 +17,6 @@ type Props = Omit<HeaderProps, "id" | "shopName" | "typography" | "style" | "log
   Partial<Pick<HeaderProps, "typography" | "style" | "logo" | "showCart" | "sticky">> & {
     shopName: ReactNode;
     lang?: PageLang;
-    /** Nombre d'articles du panier (composant client, boutique seulement). */
-    cartCount?: ReactNode;
   };
 
 const DEFAULTS = { tone: "light" as const, className: "bg-white", padding: "py-3", width: "max-w-5xl" };
@@ -36,7 +35,6 @@ export function Header({
   showCart = false,
   sticky = true,
   lang = "fr",
-  cartCount,
   typography = DEFAULT_TYPOGRAPHY,
   style = DEFAULT_SECTION_STYLE,
 }: Props) {
@@ -104,7 +102,7 @@ export function Header({
           <a href="/panier" className={`relative flex items-center gap-1.5 p-2 ${textColor.className} ${FOCUS}`} style={textColor.style}>
             <ShoppingBag size={22} aria-hidden />
             <span className="sr-only">{t.cart}</span>
-            {cartCount}
+            <CartCount />
           </a>
         )}
       </div>

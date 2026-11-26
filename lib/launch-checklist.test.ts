@@ -41,3 +41,12 @@ it("un produit désactivé ou supprimé ne compte pas", () => {
 it("un brouillon illisible ne fait pas planter la liste", () => {
   expect(launchChecklist({ ...base, draft: "n'importe quoi" }).done).toBe(2);
 });
+
+it("boutique : au moins un produit actif, pas de produit de la page ni de formulaire", () => {
+  const store = { ...base, siteType: "STORE" as const, draft: { root: { props: {} }, content: [{ type: "Footer", props: { id: "pied", phone: "05" } }] } };
+  const list = launchChecklist(store);
+  expect(list.items.map((item) => item.id)).toEqual(["catalog", "shipping", "phone", "published"]);
+  expect(list.ready).toBe(true);
+  const empty = launchChecklist({ ...store, activeProductIds: new Set() });
+  expect(empty.items[0]).toMatchObject({ id: "catalog", done: false, href: "/produits/new" });
+});

@@ -13,7 +13,18 @@ const TEXTS: Record<PageLang, { button: string; title: string; submit: string }>
   ar: { button: "اطلب الآن", title: "اطلب الآن وادفع عند الاستلام", submit: "تأكيد الطلب" },
 };
 
-export function productPageContent(home: PageContent, productId: string): PageContent {
+const chrome = (home: PageContent, type: "Header" | "Footer") => home.content.filter((block) => block.type === type);
+
+/** Page du panier (boutique) : l'en-tête, le panier et son formulaire, le pied de page. */
+export function cartPageContent(home: PageContent): PageContent {
+  return {
+    root: { props: { ...home.root.props, productId: undefined, stickyOrder: false } },
+    content: [...chrome(home, "Header"), { type: "Cart", props: { id: "panier" } }, ...chrome(home, "Footer")],
+  };
+}
+
+/** store : boutique, le produit s'ajoute au panier au lieu d'être commandé sur la page. */
+export function productPageContent(home: PageContent, productId: string, options: { store?: boolean } = {}): PageContent {
   const lang: PageLang = home.root.props.lang ?? "fr";
   const text = TEXTS[lang];
   const find = (type: string) => home.content.find((block) => block.type === type);
@@ -22,8 +33,15 @@ export function productPageContent(home: PageContent, productId: string): PageCo
 
   const product: PageBlock = {
     type: "Product",
-    props: { ...productConfig.defaultProps, ...homeProduct, id: "produit", buttonLabel: text.button },
+    // Boutique : pas de bouton vers le formulaire, « Ajouter au panier » suit la fiche.
+    props: { ...productConfig.defaultProps, ...homeProduct, id: "produit", buttonLabel: options.store ? "" : text.button },
   };
+  if (options.store) {
+    return {
+      root: { props: { ...home.root.props, productId, stickyOrder: false } },
+      content: [...chrome(home, "Header"), product, { type: "AddToCart", props: { id: "ajout", button: homeForm.button ?? homeProduct.button } }, ...chrome(home, "Footer")],
+    };
+  }
   const form: PageBlock = {
     type: "OrderForm",
     props: { ...orderFormConfig.defaultProps, ...homeForm, id: "formulaire", title: text.title, submitLabel: text.submit },

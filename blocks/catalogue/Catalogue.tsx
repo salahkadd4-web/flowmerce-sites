@@ -64,7 +64,7 @@ export function Catalogue({
   const textColor = colorProps(typography.textColor, TEXT_AUTO[tone].text);
 
   return (
-    <Section style={style} defaults={DEFAULTS} inner="flex flex-col gap-6">
+    <Section id="catalogue" style={style} defaults={DEFAULTS} inner="flex flex-col gap-6">
       {hasPlainText(title) && (
         <h2 dir="auto" className={`${SECTION_HEADING} text-center ${SECTION_TITLE_SIZES[typography.titleSize]} ${titleColor.className}`} style={titleColor.style}>
           {title}

@@ -6,7 +6,7 @@ import { pageFromTemplate, templateById, TEMPLATES } from "./index";
 const TECHNICAL = new Set([
   "id", "type", "background", "spacing", "width", "titleSize", "textSize", "titleColor", "textColor", "align", "size", "color",
   "corners", "lang", "headingFont", "bodyFont", "brandColor", "icon", "rounded", "thumbSize", "buttonHref", "url", "backgroundColor",
-  "email", "phone", "facebook", "instagram", "tiktok", "endsAt",
+  "email", "phone", "facebook", "instagram", "tiktok", "endsAt", "href", "selection", "columns",
 ]);
 
 /** Textes visibles encore écrits en lettres latines (un mot de 3 lettres ou plus). */

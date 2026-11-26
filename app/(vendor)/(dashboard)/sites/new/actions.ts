@@ -55,6 +55,7 @@ export async function createSite(_previous: CreateSiteState, formData: FormData)
       subdomain: String(formData.get("subdomain") ?? ""),
       phone: String(formData.get("phone") ?? ""),
       locale: formData.get("locale") === "ar" ? "ar" : "fr",
+      type: formData.get("siteType") === "STORE" ? "STORE" : "LANDING",
       templateId: String(formData.get("template") ?? ""),
       // Case cochée (« on ») : accord donné ; décochée : accord retiré (lib/site-create.ts).
       aiTrainingConsent: formData.get("aiTrainingConsent") === "on",

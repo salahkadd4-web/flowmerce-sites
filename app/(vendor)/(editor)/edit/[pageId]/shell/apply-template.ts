@@ -30,7 +30,7 @@ export function applyTemplate(current: unknown, template: unknown, siteName?: st
     const id = `${block.type}-${crypto.randomUUID()}`;
     if (block.props.id) anchors.set(`#${productAnchor(block.props.id)}`, `#${productAnchor(id)}`);
     const props: Block["props"] = { ...block.props, id };
-    if (block.type === "Footer" && typeof shopName === "string" && shopName.trim() !== "") props.shopName = shopName;
+    if ((block.type === "Footer" || block.type === "Header") && typeof shopName === "string" && shopName.trim() !== "") props.shopName = shopName;
     return { ...block, props };
   });
   for (const block of content) {

@@ -11,12 +11,18 @@ import { BUYER_TEXT, type PageLang } from "@/blocks/i18n";
 import { formatDA } from "@/lib/money";
 import type { PublicProduct } from "@/lib/product-input";
 import type { ShippingOption } from "@/lib/shipping";
+import { cartCount, cartSubtotal, type CartLine } from "@/blocks/cart/cart-lines";
 import { computeTotals, MAX_QUANTITY, stepQuantity } from "./totals";
 
 type ClassAndStyle = { className: string; style?: CSSProperties };
 
 type Props = {
-  product: PublicProduct;
+  /** Landing page : le produit commandé (choix et quantité dans le formulaire). */
+  product?: PublicProduct | null;
+  /** Boutique : les articles du panier, commandés ensemble (pas de choix ni de quantité ici). */
+  lines?: CartLine[];
+  /** Boutique : appelé après la commande (le panier est vidé). */
+  onOrdered?: () => void;
   shipping: ShippingOption[];
   /** Chaîne sur le site ; élément d'édition de Puck dans l'éditeur. */
   title: ReactNode;
@@ -48,8 +54,12 @@ function firstAvailable(product: PublicProduct): Record<string, string> {
   return { ...(variant?.options ?? {}) };
 }
 
+const NO_PRODUCT: PublicProduct = { id: "", name: "", description: "", price: 0, comparePrice: null, images: [], optionAxes: [], variants: [] };
+
 export function OrderForm({
-  product,
+  product: productProp,
+  lines,
+  onOrdered,
   shipping,
   title,
   submitLabel,
@@ -59,6 +69,8 @@ export function OrderForm({
   renderButton = defaultButton,
 }: Props) {
   const t = BUYER_TEXT[lang];
+  const cart = lines !== undefined;
+  const product = productProp ?? NO_PRODUCT;
   // Identifiants propres à ce formulaire : deux formulaires sur une page ne se mélangent pas.
   const uid = "commande-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const router = useRouter();
@@ -86,11 +98,13 @@ export function OrderForm({
     idempotencyKey.current = crypto.randomUUID();
   }, []);
 
-  const soldOut = product.variants.every((v) => !v.inStock);
+  const soldOut = !cart && product.variants.every((v) => !v.inStock);
   const variant = product.variants.find((v) => product.optionAxes.every((axis) => v.options[axis.name] === selection[axis.name]));
   const rate = shipping.find((s) => s.wilayaCode === wilayaCode);
   const shippingFee = rate ? (deliveryType === "OFFICE" && rate.office !== null ? rate.office : rate.home) : 0;
-  const { subtotal, total } = computeTotals({ unitPrice: product.price, quantity, shippingFee });
+  const { subtotal, total } = cart
+    ? computeTotals({ unitPrice: cartSubtotal(lines), quantity: 1, shippingFee })
+    : computeTotals({ unitPrice: product.price, quantity, shippingFee });
 
   const availableByAxis = useMemo(
     () =>
@@ -126,7 +140,7 @@ export function OrderForm({
     event.preventDefault();
     setFormError("");
     setErrors({});
-    if (!variant || !variant.inStock) {
+    if (cart ? lines.length === 0 : !variant || !variant.inStock) {
       setErrors({ variantId: t.errors.variantId });
       return;
     }
@@ -140,9 +154,9 @@ export function OrderForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idempotencyKey: idempotencyKey.current,
-          productId: product.id,
-          variantId: variant.id,
-          quantity,
+          ...(cart
+            ? { items: lines.map((line) => ({ productId: line.productId, variantId: line.variantId, quantity: line.quantity })) }
+            : { productId: product.id, variantId: variant!.id, quantity }),
           customerName,
           phone,
           wilayaCode: wilayaCode === "" ? 0 : wilayaCode,
@@ -154,15 +168,17 @@ export function OrderForm({
           ...(Object.keys(source).length ? { source } : {}),
         }),
       });
-      const json = (await response.json().catch(() => ({}))) as { reference?: string; error?: string; field?: Field };
+      const json = (await response.json().catch(() => ({}))) as { reference?: string; error?: string; field?: Field | "items" };
       if (response.ok && json.reference) {
+        onOrdered?.();
         router.push(`/merci?ref=${encodeURIComponent(json.reference)}${lang === "fr" ? "" : `&lang=${lang}`}`);
         return;
       }
       // Le serveur répond en français ; en arabe, le message vient du dictionnaire.
       const message =
         lang === "fr" ? (json.error ?? t.errors.generic) : json.field ? (t.errors[json.field] ?? t.errors.generic) : t.errors.generic;
-      if (json.field) setErrors({ [json.field]: message });
+      // Un article du panier en cause : message au-dessus du bouton, le panier est en haut de page.
+      if (json.field && json.field !== "items") setErrors({ [json.field]: message });
       else setFormError(message);
     } catch {
       setFormError(t.errors.network);
@@ -200,7 +216,7 @@ export function OrderForm({
         </h2>
       )}
 
-      {product.optionAxes.map((axis, axisIndex) => (
+      {!cart && product.optionAxes.map((axis, axisIndex) => (
         <div key={axis.name}>
           <label htmlFor={`${uid}-option-${axisIndex}`} className={LABEL}>
             {axis.name}
@@ -227,6 +243,7 @@ export function OrderForm({
       ))}
       {fieldError("variantId")}
 
+      {!cart && (
       <div role="group" aria-labelledby={`${uid}-quantity-label`}>
         <span id={`${uid}-quantity-label`} className={LABEL}>
           {t.quantity}
@@ -256,6 +273,7 @@ export function OrderForm({
         </div>
         {fieldError("quantity")}
       </div>
+      )}
 
       <div>
         <label htmlFor={`${uid}-name`} className={LABEL}>
@@ -413,7 +431,7 @@ export function OrderForm({
       <dl className="flex flex-col gap-1.5 rounded-control bg-page p-4 text-[15px]">
         <div className="flex justify-between gap-4">
           <dt className="text-body">
-            {product.name} × {quantity}
+            {cart ? `${t.cart} (${cartCount(lines)})` : `${product.name} × ${quantity}`}
           </dt>
           <dd className="font-semibold text-ink">{formatDA(subtotal, lang)}</dd>
         </div>

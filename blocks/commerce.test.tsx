@@ -165,6 +165,17 @@ describe("Formulaire de commande", () => {
     for (const [, target] of html.matchAll(/for="([^"]+)"/g)) expect(ids).toContain(target);
   });
 
+  it("panier : le récapitulatif compte les articles du panier", () => {
+    const lines = [
+      { productId: "p1", variantId: "v1", quantity: 2, name: "Sac", price: 3500, options: {}, image: null },
+      { productId: "p2", variantId: "v2", quantity: 1, name: "Ceinture", price: 1000, options: {}, image: null },
+    ];
+    const html = renderToStaticMarkup(<OrderForm lines={lines} shipping={SHIPPING} title="" submitLabel="Commander" />);
+    expect(html).toContain("Panier (3)");
+    expect(html).toContain(formatDA(8000));
+    expect(html).not.toContain("× 1");
+  });
+
   it("cache un champ piège aux humains", () => {
     const html = renderToStaticMarkup(<OrderForm product={PRODUCT} shipping={SHIPPING} title="" submitLabel="Confirmer" />);
     expect(html).toMatch(/<input[^>]*name="website"[^>]*tabindex="-1"|<input[^>]*tabindex="-1"[^>]*name="website"/i);

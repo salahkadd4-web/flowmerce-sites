@@ -26,7 +26,7 @@ async function load(params: Props["params"]) {
   const storefront = await getStorefront(site, id);
   const product = storefront.products[id];
   if (!product) return null;
-  return { site, home, storefront, product, content: productPageContent(home.content, id) };
+  return { site, home, storefront, product, content: productPageContent(home.content, id, { store: site.type === "STORE" }) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

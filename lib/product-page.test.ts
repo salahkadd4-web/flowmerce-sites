@@ -1,5 +1,5 @@
 import { validatePageContent, type PageContent } from "@/lib/page-content";
-import { productPageContent } from "@/lib/product-page";
+import { cartPageContent, productPageContent } from "@/lib/product-page";
 import { templateById } from "@/templates";
 
 const home = (validatePageContent(templateById("mode")!.data) as { ok: true; content: PageContent }).content;
@@ -25,4 +25,17 @@ it("sur un site en arabe, les textes de la page sont en arabe", () => {
   const arabic = { ...home, root: { props: { ...home.root.props, lang: "ar" as const } }, content: home.content.filter((b) => b.type !== "Product" && b.type !== "OrderForm") };
   const page = productPageContent(arabic, "p1");
   expect(page.content.find((block) => block.type === "OrderForm")?.props.submitLabel).toBe("تأكيد الطلب");
+});
+
+it("sur une boutique : « Ajouter au panier » à la place du formulaire, sans bouton collé", () => {
+  const page = productPageContent(withHeader, "p1", { store: true });
+  expect(page.content.map((block) => block.type)).toEqual(["Header", "Product", "AddToCart", "Footer"]);
+  expect(page.content[1].props.buttonLabel).toBe("");
+  expect(page.root.props.stickyOrder).toBe(false);
+});
+
+it("la page du panier : en-tête, panier, pied de page", () => {
+  const page = cartPageContent(withHeader);
+  expect(page.content.map((block) => block.type)).toEqual(["Header", "Cart", "Footer"]);
+  expect(page.root.props).toMatchObject({ lang: "fr", stickyOrder: false });
 });

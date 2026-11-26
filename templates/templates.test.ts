@@ -44,7 +44,7 @@ describe("les cinq modèles pro", () => {
   };
 
   it("une catégorie chacun : vêtements, chaussures, cosmétique, montres, maison", () => {
-    expect(TEMPLATES.map((t) => t.id)).toEqual(["landing-fr", ...PRO]);
+    expect(TEMPLATES.map((t) => t.id)).toEqual(["landing-fr", ...PRO, "boutique"]);
     expect(new Set(TEMPLATES.map((t) => t.category)).size).toBe(TEMPLATES.length);
   });
 
@@ -89,7 +89,16 @@ describe("les cinq modèles pro", () => {
 describe("les modèles vendent", () => {
   const types = (id: string) => (templateById(id)!.data as { content: { type: string }[] }).content.map((block) => block.type);
 
-  it.each(TEMPLATES.map((t) => t.id))("%s : avantages, avis et FAQ, bouton Commander collé", (id) => {
+  const LANDINGS = TEMPLATES.filter((t) => t.id !== "boutique").map((t) => t.id);
+
+  it("la boutique : en-tête avec panier, catalogue, avantages, avis et FAQ, sans formulaire sur la page", () => {
+    expect(types("boutique")).toEqual(expect.arrayContaining(["Header", "Catalogue", "Features", "Reviews", "Faq"]));
+    expect(types("boutique")).not.toContain("OrderForm");
+    const header = (templateById("boutique")!.data as { content: { type: string; props: { showCart?: boolean } }[] }).content[0];
+    expect(header).toMatchObject({ type: "Header", props: { showCart: true } });
+  });
+
+  it.each(LANDINGS)("%s : avantages, avis et FAQ, bouton Commander collé", (id) => {
     expect(types(id)).toEqual(expect.arrayContaining(["Features", "Reviews", "Faq", "OrderForm"]));
     expect((templateById(id)!.data as { root: { props: { stickyOrder?: boolean } } }).root.props.stickyOrder).toBe(true);
   });
@@ -99,13 +108,18 @@ describe("les modèles vendent", () => {
   });
 
   it("la FAQ vient après le formulaire : elle répond aux derniers doutes", () => {
-    for (const template of TEMPLATES) expect(types(template.id).indexOf("Faq")).toBeGreaterThan(types(template.id).indexOf("OrderForm"));
+    for (const id of LANDINGS) expect(types(id).indexOf("Faq")).toBeGreaterThan(types(id).indexOf("OrderForm"));
   });
 });
 
 describe("un modèle devient la page du vendeur", () => {
   it.each(TEMPLATES.map((t) => [t.id, t] as const))("%s : l'onglet du navigateur prend le nom du site (titre vide)", (_id, template) => {
     expect((template.data as { root: { props: { title: string } } }).root.props.title).toBe("");
+  });
+
+  it("l'en-tête de la boutique porte aussi le nom du site", () => {
+    const page = pageFromTemplate(templateById("boutique")!, "Boutique Amina") as { content: { type: string; props: { shopName?: string } }[] };
+    expect(page.content.find((block) => block.type === "Header")?.props.shopName).toBe("Boutique Amina");
   });
 
   it("le pied de page porte le nom du site, sans toucher au modèle", () => {

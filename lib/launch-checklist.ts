@@ -3,7 +3,7 @@
 
 import type { SiteStatus } from "@prisma/client";
 
-export type ChecklistItem = { id: "product" | "form" | "shipping" | "phone" | "published"; label: string; done: boolean; href: string };
+export type ChecklistItem = { id: "product" | "catalog" | "form" | "shipping" | "phone" | "published"; label: string; done: boolean; href: string };
 export type LaunchChecklist = { items: ChecklistItem[]; done: number; total: number; ready: boolean };
 
 type Block = { type?: unknown; props?: Record<string, unknown> };
@@ -25,15 +25,22 @@ export function launchChecklist(input: {
   activeProductIds: ReadonlySet<string>;
   shippingCount: number;
   status: SiteStatus;
+  /** Boutique : un catalogue et un panier, au lieu du produit de la page et de son formulaire. */
+  siteType?: "LANDING" | "STORE";
 }): LaunchChecklist {
   const blocks = blocksOf(input.draft);
   const productId = productIdOf(input.draft);
   const editor = input.pageId ? `/edit/${input.pageId}` : "/";
   const phone = blocks.some((block) => block.type === "Footer" && typeof block.props?.phone === "string" && block.props.phone.trim() !== "");
 
+  const store = input.siteType === "STORE";
   const items: ChecklistItem[] = [
-    { id: "product", label: "Choisir le produit de la page", done: productId !== null && input.activeProductIds.has(productId), href: editor },
-    { id: "form", label: "Ajouter le formulaire de commande", done: blocks.some((block) => block.type === "OrderForm"), href: editor },
+    ...(store
+      ? [{ id: "catalog" as const, label: "Ajouter vos produits", done: input.activeProductIds.size > 0, href: "/produits/new" }]
+      : [
+          { id: "product" as const, label: "Choisir le produit de la page", done: productId !== null && input.activeProductIds.has(productId), href: editor },
+          { id: "form" as const, label: "Ajouter le formulaire de commande", done: blocks.some((block) => block.type === "OrderForm"), href: editor },
+        ]),
     { id: "shipping", label: "Régler les prix de livraison", done: input.shippingCount > 0, href: `/sites/${input.siteId}/livraison` },
     { id: "phone", label: "Indiquer votre téléphone dans le pied de page", done: phone, href: editor },
     { id: "published", label: "Publier le site", done: input.status === "PUBLISHED", href: editor },
