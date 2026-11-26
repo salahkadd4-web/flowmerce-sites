@@ -1,171 +1,371 @@
 "use client";
 
-// Formulaire de création de site — champs écrits comme le formulaire « Créer une
-// clé » de flowmerce-web-app (libellé au-dessus, aide et erreur en dessous).
+// Assistant « Créer un site » : boutique → modèle → produit → livraison, puis
+// ouverture de l'éditeur. Un seul formulaire : les étapes masquées restent envoyées.
+// Produit et livraison sont facultatifs (« Plus tard »). Champs écrits comme le
+// formulaire « Créer une clé » de flowmerce-web-app (libellé au-dessus, aide et
+// erreur en dessous).
 
-import { useActionState, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
-import { BTN_PRIMARY, FIELD, FIELD_ERROR, HINT, LABEL } from "@/components/dashboard/ui";
+import { useActionState, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, FOCUS, HINT, LABEL } from "@/components/dashboard/ui";
+import { ImageUploader } from "@/components/media/ImageUploader";
 import { TemplatePreview, type TemplateCover } from "@/components/templates/TemplatePreview";
+import type { MediaValue } from "@/blocks/shared";
 import { siteUrl } from "@/lib/host";
+import type { CreateSiteField } from "@/lib/site-create";
 import { slugifySubdomain } from "@/lib/subdomain";
 import { createSite, type CreateSiteState } from "./actions";
+import { LAST_STEP, stepBlocker, stepOfField, STEPS } from "./wizard-steps";
 
 /** Ce que le formulaire montre d'un modèle (sans son contenu). */
 export type TemplateCard = { id: string; name: string; category: string; description: string; preview: string | null; cover?: TemplateCover };
 
 type Props = { rootDomain: string; protocol: "http" | "https"; port?: string; templates: TemplateCard[]; aiTrainingConsent: boolean };
 
+type Mode = "now" | "later";
+
+const NUMBER = { inputMode: "numeric" as const, autoComplete: "off", pattern: "[0-9 ]*" };
+
 export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingConsent }: Props) {
   const [state, action, pending] = useActionState<CreateSiteState, FormData>(createSite, {});
+  const [step, setStep] = useState(0);
+  const [blocker, setBlocker] = useState("");
   const [name, setName] = useState("");
   const [subdomain, setSubdomain] = useState("");
   // Le sous-domaine suit le nom tant que le vendeur ne l'a pas modifié lui-même.
   const [subdomainEdited, setSubdomainEdited] = useState(false);
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const [productMode, setProductMode] = useState<Mode>("now");
+  const [photo, setPhoto] = useState<MediaValue[]>([]);
+  const [shippingMode, setShippingMode] = useState<Mode>("now");
 
-  const nameError = state.field === "name" ? state.error : undefined;
-  const subdomainError = state.field === "subdomain" ? state.error : undefined;
-  const templateError = state.field === "template" ? state.error : undefined;
+  // Erreur renvoyée par le serveur : retour à l'étape du champ en cause.
+  const [shownState, setShownState] = useState(state);
+  if (state !== shownState) {
+    setShownState(state);
+    if (state.error) setStep(stepOfField(state.field));
+  }
+
+  const errorOf = (field: CreateSiteField) => (state.field === field ? state.error : undefined);
   const address = siteUrl(subdomain || "votre-boutique", { rootDomain, protocol, port }).replace(/^https?:\/\//, "");
+
+  const next = () => {
+    const reason = stepBlocker(step, { name, subdomain });
+    setBlocker(reason ?? "");
+    if (!reason) setStep((current) => Math.min(current + 1, LAST_STEP));
+  };
 
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
-      <div>
-        <label htmlFor="site-name" className={LABEL}>
-          Nom du site
-        </label>
-        <input
-          id="site-name"
-          name="name"
-          type="text"
-          required
-          maxLength={60}
-          autoFocus
-          disabled={pending}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (!subdomainEdited) setSubdomain(slugifySubdomain(e.target.value));
-          }}
-          aria-invalid={nameError ? true : undefined}
-          aria-describedby={nameError ? "site-name-error" : undefined}
-          className={FIELD}
-        />
-        {nameError && (
-          <p id="site-name-error" role="alert" className={FIELD_ERROR}>
-            {nameError}
-          </p>
-        )}
-      </div>
+      <ol className="m-0 grid list-none grid-cols-4 gap-2 p-0" aria-label="Étapes de la création">
+        {STEPS.map((item, index) => {
+          const done = index < step;
+          const current = index === step;
+          return (
+            <li key={item.id} aria-current={current ? "step" : undefined} className="flex flex-col gap-1.5">
+              <span className={`h-1.5 rounded-full ${done || current ? "bg-brand" : "bg-line"}`} />
+              <span className={`flex items-center gap-1 text-[12px] font-semibold ${current ? "text-ink" : "text-faint"}`}>
+                {done && <Check size={12} aria-hidden />}
+                {index + 1}. {item.label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
 
-      <div>
-        <label htmlFor="site-subdomain" className={LABEL}>
-          Sous-domaine
-        </label>
-        <input
-          id="site-subdomain"
-          name="subdomain"
-          type="text"
-          required
-          maxLength={63}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          disabled={pending}
-          value={subdomain}
-          onChange={(e) => {
-            setSubdomainEdited(true);
-            setSubdomain(e.target.value.toLowerCase());
-          }}
-          aria-invalid={subdomainError ? true : undefined}
-          aria-describedby={subdomainError ? "site-subdomain-hint site-subdomain-error" : "site-subdomain-hint"}
-          className={FIELD}
-        />
-        <p id="site-subdomain-hint" className={HINT}>
-          Adresse du site : <span className="font-semibold text-body">{address}</span>
-        </p>
-        {subdomainError && (
-          <p id="site-subdomain-error" role="alert" className={FIELD_ERROR}>
-            {subdomainError}
-          </p>
-        )}
-      </div>
-
-      <fieldset aria-describedby={templateError ? "site-template-error" : undefined}>
-        <legend className={LABEL}>Modèle</legend>
-        <p className={`${HINT} -mt-1 mb-3`}>Un point de départ complet : vous changerez textes, photos et couleurs dans l&apos;éditeur.</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((template) => {
-            const checked = template.id === templateId;
-            return (
-              <label
-                key={template.id}
-                className={`group flex cursor-pointer flex-col overflow-hidden rounded-card border-2 bg-surface transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
-                  checked ? "border-brand" : "border-line hover:border-brand/40"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="template"
-                  value={template.id}
-                  checked={checked}
-                  disabled={pending}
-                  onChange={() => setTemplateId(template.id)}
-                  className="sr-only"
-                />
-                <span className="relative block aspect-[4/5] overflow-hidden bg-page">
-                  <TemplatePreview preview={template.preview} cover={template.cover} />
-                  {checked && (
-                    <span aria-hidden className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-brand text-on-brand shadow">
-                      <Check size={14} strokeWidth={3} />
-                    </span>
-                  )}
-                </span>
-                <span className="flex flex-col gap-0.5 p-3">
-                  <span className="text-[11px] font-bold tracking-wide text-brand-ink uppercase">{template.category}</span>
-                  <span className="text-[14px] font-bold text-ink">{template.name}</span>
-                  <span className="text-[12px] leading-snug text-body">{template.description}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
-        {templateError && (
-          <p id="site-template-error" role="alert" className={FIELD_ERROR}>
-            {templateError}
-          </p>
-        )}
-      </fieldset>
-
-      <div className="flex items-start gap-3 rounded-card border border-line bg-page p-4">
-        <input
-          id="site-ai-consent"
-          name="aiTrainingConsent"
-          type="checkbox"
-          defaultChecked={aiTrainingConsent}
-          disabled={pending}
-          aria-describedby="site-ai-consent-hint"
-          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"
-        />
+      {/* 1. Boutique */}
+      <StepPanel shown={step === 0} title="Votre boutique" hint="Le nom s'affiche dans le pied de page et l'onglet du navigateur.">
         <div>
-          <label htmlFor="site-ai-consent" className="cursor-pointer text-[14px] font-semibold text-ink">
-            J&apos;accepte que mes modèles de pages servent à améliorer le générateur de modèles de Flowmerce
+          <label htmlFor="site-name" className={LABEL}>
+            Nom du site
           </label>
-          <p id="site-ai-consent-hint" className={HINT}>
-            Facultatif. Vos pages et vos modèles pourront servir à entraîner un modèle d&apos;intelligence artificielle qui propose des
-            modèles. Vos commandes et les coordonnées de vos clients n&apos;en font jamais partie. Vous pouvez retirer cet accord à tout
-            moment, depuis la fenêtre « Modèles » de l&apos;éditeur.
-          </p>
+          <input
+            id="site-name"
+            name="name"
+            type="text"
+            required
+            maxLength={60}
+            autoFocus
+            disabled={pending}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (!subdomainEdited) setSubdomain(slugifySubdomain(e.target.value));
+            }}
+            aria-invalid={errorOf("name") ? true : undefined}
+            aria-describedby={errorOf("name") ? "site-name-error" : undefined}
+            className={FIELD}
+          />
+          <FieldError id="site-name-error" message={errorOf("name")} />
         </div>
-      </div>
+        <div>
+          <label htmlFor="site-subdomain" className={LABEL}>
+            Sous-domaine
+          </label>
+          <input
+            id="site-subdomain"
+            name="subdomain"
+            type="text"
+            required
+            maxLength={63}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={pending}
+            value={subdomain}
+            onChange={(e) => {
+              setSubdomainEdited(true);
+              setSubdomain(e.target.value.toLowerCase());
+            }}
+            aria-invalid={errorOf("subdomain") ? true : undefined}
+            aria-describedby={errorOf("subdomain") ? "site-subdomain-hint site-subdomain-error" : "site-subdomain-hint"}
+            className={FIELD}
+          />
+          <p id="site-subdomain-hint" className={HINT}>
+            Adresse du site : <span className="font-semibold text-body">{address}</span>
+          </p>
+          <FieldError id="site-subdomain-error" message={errorOf("subdomain")} />
+        </div>
+      </StepPanel>
 
-      <div>
-        <button type="submit" disabled={pending} className={BTN_PRIMARY}>
-          {pending && <Loader2 size={15} className="animate-spin" aria-hidden />}
-          {pending ? "Création" : "Créer le site"}
-        </button>
+      {/* 2. Modèle */}
+      <StepPanel shown={step === 1} title="Modèle" hint="Un point de départ complet : vous changerez textes, photos et couleurs dans l'éditeur.">
+        <fieldset aria-describedby={errorOf("template") ? "site-template-error" : undefined} className="m-0 border-0 p-0">
+          <legend className="sr-only">Modèle</legend>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {templates.map((template) => {
+              const checked = template.id === templateId;
+              return (
+                <label
+                  key={template.id}
+                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-card border-2 bg-surface transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+                    checked ? "border-brand" : "border-line hover:border-brand/40"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="template"
+                    value={template.id}
+                    checked={checked}
+                    disabled={pending}
+                    onChange={() => setTemplateId(template.id)}
+                    className="sr-only"
+                  />
+                  <span className="relative block aspect-[4/5] overflow-hidden bg-page">
+                    <TemplatePreview preview={template.preview} cover={template.cover} />
+                    {checked && (
+                      <span aria-hidden className="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-brand text-on-brand shadow">
+                        <Check size={14} strokeWidth={3} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex flex-col gap-0.5 p-3">
+                    <span className="text-[11px] font-bold tracking-wide text-brand-ink uppercase">{template.category}</span>
+                    <span className="text-[14px] font-bold text-ink">{template.name}</span>
+                    <span className="text-[12px] leading-snug text-body">{template.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <FieldError id="site-template-error" message={errorOf("template")} />
+        </fieldset>
+      </StepPanel>
+
+      {/* 3. Produit */}
+      <StepPanel shown={step === 2} title="Votre produit" hint="Le produit que la page va vendre. Vous ajouterez options (tailles, couleurs) et autres photos dans Produits.">
+        <input type="hidden" name="productMode" value={productMode} />
+        <ModeChoice name="product" value={productMode} onChange={setProductMode} now="Je l'ajoute maintenant" later="Plus tard" disabled={pending} />
+        {productMode === "now" && (
+          <div className="flex flex-col gap-4">
+            <div>
+              <label htmlFor="product-name" className={LABEL}>
+                Nom du produit
+              </label>
+              <input id="product-name" name="productName" maxLength={120} disabled={pending} className={FIELD} aria-invalid={errorOf("productName") ? true : undefined} aria-describedby={errorOf("productName") ? "product-name-error" : undefined} />
+              <FieldError id="product-name-error" message={errorOf("productName")} />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <NumberField id="product-price" name="price" label="Prix (DA)" error={errorOf("price")} disabled={pending} />
+              <NumberField id="product-compare" name="comparePrice" label="Prix barré (DA)" hint="Facultatif : l'ancien prix." error={errorOf("comparePrice")} disabled={pending} />
+              <NumberField id="product-stock" name="stock" label="Quantité en stock" defaultValue="100" error={errorOf("stock")} disabled={pending} />
+            </div>
+            <div>
+              <p className={LABEL}>Photo principale</p>
+              <ImageUploader id="product-photo" value={photo} onChange={setPhoto} max={1} disabled={pending} />
+              <input type="hidden" name="productImage" value={photo[0] ? JSON.stringify(photo[0]) : ""} />
+            </div>
+          </div>
+        )}
+      </StepPanel>
+
+      {/* 4. Livraison */}
+      <StepPanel shown={step === 3} title="Livraison" hint="Un prix pour toutes les wilayas pour commencer. Vous l'ajusterez wilaya par wilaya dans Livraison.">
+        <input type="hidden" name="shippingMode" value={shippingMode} />
+        <ModeChoice name="shipping" value={shippingMode} onChange={setShippingMode} now="Je règle un prix maintenant" later="Plus tard" disabled={pending} />
+        {shippingMode === "now" && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <NumberField id="shipping-home" name="shippingHome" label="Livraison à domicile (DA)" defaultValue="600" error={errorOf("shippingHome")} disabled={pending} />
+            <NumberField
+              id="shipping-office"
+              name="shippingOffice"
+              label="Livraison au bureau (DA)"
+              defaultValue="400"
+              hint="Vide : livraison au bureau non proposée."
+              error={errorOf("shippingOffice")}
+              disabled={pending}
+            />
+          </div>
+        )}
+        {shippingMode === "later" && (
+          <p className={HINT}>Sans prix de livraison, le formulaire de commande ne peut pas être envoyé : pensez à les régler avant de publier.</p>
+        )}
+
+        <div className="flex items-start gap-3 rounded-card border border-line bg-page p-4">
+          <input
+            id="site-ai-consent"
+            name="aiTrainingConsent"
+            type="checkbox"
+            defaultChecked={aiTrainingConsent}
+            disabled={pending}
+            aria-describedby="site-ai-consent-hint"
+            className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"
+          />
+          <div>
+            <label htmlFor="site-ai-consent" className="cursor-pointer text-[14px] font-semibold text-ink">
+              J&apos;accepte que mes modèles de pages servent à améliorer le générateur de modèles de Flowmerce
+            </label>
+            <p id="site-ai-consent-hint" className={HINT}>
+              Facultatif. Vos pages et vos modèles pourront servir à entraîner un modèle d&apos;intelligence artificielle qui propose des
+              modèles. Vos commandes et les coordonnées de vos clients n&apos;en font jamais partie. Vous pouvez retirer cet accord à tout
+              moment, depuis la fenêtre « Modèles » de l&apos;éditeur.
+            </p>
+          </div>
+        </div>
+      </StepPanel>
+
+      {state.error && !state.field && (
+        <p role="alert" className={FIELD_ERROR}>
+          {state.error}
+        </p>
+      )}
+      {blocker && (
+        <p role="alert" className={FIELD_ERROR}>
+          {blocker}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+        {step > 0 ? (
+          <button type="button" className={BTN_GHOST} disabled={pending} onClick={() => setStep(step - 1)}>
+            <ArrowLeft size={15} aria-hidden />
+            Retour
+          </button>
+        ) : (
+          <span />
+        )}
+        {/* Clés distinctes : sans elles, React changerait le même bouton en bouton
+            d'envoi pendant le clic sur « Continuer », et le formulaire partirait. */}
+        {step < LAST_STEP ? (
+          <button key="next" type="button" className={BTN_PRIMARY} onClick={next}>
+            Continuer
+            <ArrowRight size={15} aria-hidden />
+          </button>
+        ) : (
+          <button key="submit" type="submit" disabled={pending} className={BTN_PRIMARY}>
+            {pending && <Loader2 size={15} className="animate-spin" aria-hidden />}
+            {pending ? "Création" : "Créer mon site"}
+          </button>
+        )}
       </div>
     </form>
+  );
+}
+
+function StepPanel({ shown, title, hint, children }: { shown: boolean; title: string; hint: string; children: ReactNode }) {
+  return (
+    <section hidden={!shown} className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-[16px] font-bold text-ink">{title}</h2>
+        <p className={HINT}>{hint}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className={FIELD_ERROR}>
+      {message}
+    </p>
+  );
+}
+
+function NumberField({
+  id,
+  name,
+  label,
+  hint,
+  error,
+  defaultValue,
+  disabled,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  defaultValue?: string;
+  disabled?: boolean;
+}) {
+  const described = [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <input id={id} name={name} defaultValue={defaultValue} disabled={disabled} className={FIELD} aria-invalid={error ? true : undefined} aria-describedby={described} {...NUMBER} />
+      {hint && (
+        <p id={`${id}-hint`} className={HINT}>
+          {hint}
+        </p>
+      )}
+      <FieldError id={`${id}-error`} message={error} />
+    </div>
+  );
+}
+
+function ModeChoice({
+  name,
+  value,
+  onChange,
+  now,
+  later,
+  disabled,
+}: {
+  name: string;
+  value: Mode;
+  onChange: (mode: Mode) => void;
+  now: string;
+  later: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div role="radiogroup" className="flex flex-wrap gap-2">
+      {(["now", "later"] as const).map((mode) => (
+        <label
+          key={mode}
+          className={`flex cursor-pointer items-center gap-2 rounded-control border px-3 py-2 text-[13px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${
+            value === mode ? "border-brand bg-brand-soft text-brand-ink" : "border-line text-ink"
+          } ${FOCUS}`}
+        >
+          <input type="radio" name={`${name}-mode`} checked={value === mode} disabled={disabled} onChange={() => onChange(mode)} className="accent-brand" />
+          {mode === "now" ? now : later}
+        </label>
+      ))}
+    </div>
   );
 }

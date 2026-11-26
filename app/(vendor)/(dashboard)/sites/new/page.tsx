@@ -1,6 +1,6 @@
-// « Créer un site » — nom, sous-domaine, modèle ; puis ouverture de l'éditeur.
+// « Créer un site » — assistant en quatre étapes (boutique, modèle, produit, livraison) ; puis ouverture de l'éditeur.
 
-import { Card, CardTitle, PageHeader } from "@/components/dashboard/ui";
+import { Card, PageHeader } from "@/components/dashboard/ui";
 import { aiTrainingConsentOf } from "@/lib/ai-consent";
 import { auth } from "@/lib/auth";
 import { listCustomTemplates } from "@/lib/custom-templates";
@@ -18,10 +18,9 @@ export default async function NewSitePage() {
     <div className="w-full max-w-5xl p-5 sm:p-10">
       <PageHeader
         title="Créer un site"
-        subtitle="Choisissez un nom et une adresse. Vous pourrez tout modifier dans l'éditeur avant de publier."
+        subtitle="Quatre étapes : votre boutique, un modèle, votre produit et la livraison. Tout reste modifiable avant de publier."
       />
       <Card>
-        <CardTitle>Votre site</CardTitle>
         <NewSiteForm
           rootDomain={env.SITES_ROOT_DOMAIN}
           protocol={env.SITES_PROTOCOL}

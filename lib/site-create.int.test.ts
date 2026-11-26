@@ -115,3 +115,51 @@ it("ne touche pas l'accord quand la case n'est pas transmise", async () => {
   await createSiteForUser(USER, { name: "Second", subdomain: "second" });
   expect((await prisma.tenant.findUniqueOrThrow({ where: { ownerUserId: USER.id } })).aiTrainingConsent).toBe(true);
 });
+
+describe("assistant de création : produit et livraison en une fois", () => {
+  const PHOTO = { url: "/media/" + "b".repeat(32) + ".webp", width: 800, height: 800 };
+
+  it("crée le produit, le choisit comme produit de la page, et règle la livraison partout", async () => {
+    const result = await createSiteForUser(USER, {
+      name: "Montres Karim",
+      subdomain: "montres-karim",
+      templateId: "montres",
+      product: { name: "Montre Atlas", price: 4900, comparePrice: 6900, stock: 25, image: PHOTO },
+      shipping: { home: 600, office: 400 },
+    });
+    if (!result.ok) throw new Error(result.error);
+
+    const product = await prisma.product.findFirstOrThrow({ include: { variants: true } });
+    expect(product).toMatchObject({ name: "Montre Atlas", price: 4900, comparePrice: 6900, images: [PHOTO], active: true });
+    expect(product.variants).toMatchObject([{ options: {}, stock: 25 }]);
+
+    const page = await prisma.page.findUniqueOrThrow({ where: { id: result.pageId } });
+    expect((page.draft as { root: { props: { productId?: string } } }).root.props.productId).toBe(product.id);
+
+    const rates = await prisma.shippingRate.findMany({ where: { siteId: result.siteId } });
+    expect(rates.length).toBeGreaterThanOrEqual(58);
+    expect(rates.every((rate) => rate.home === 600 && rate.office === 400)).toBe(true);
+  });
+
+  it("sans produit ni livraison, le site est créé comme avant", async () => {
+    const result = await createSiteForUser(USER, { name: "Vide", subdomain: "vide", product: null, shipping: null });
+    if (!result.ok) throw new Error(result.error);
+    expect(await prisma.product.count()).toBe(0);
+    expect(await prisma.shippingRate.count()).toBe(0);
+  });
+
+  it("un produit invalide est refusé avec son champ, et rien n'est créé", async () => {
+    const result = await createSiteForUser(USER, {
+      name: "Erreur",
+      subdomain: "erreur",
+      product: { name: "Montre", price: 5000, comparePrice: 4000, stock: 1, image: null },
+    });
+    expect(result).toMatchObject({ ok: false, field: "comparePrice" });
+    expect(await prisma.site.count()).toBe(0);
+  });
+
+  it("un prix de livraison invalide est refusé", async () => {
+    const result = await createSiteForUser(USER, { name: "Livraison", subdomain: "livraison", shipping: { home: -5, office: null } });
+    expect(result).toMatchObject({ ok: false, field: "shippingHome" });
+  });
+});

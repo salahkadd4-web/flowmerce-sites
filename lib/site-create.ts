@@ -4,18 +4,87 @@
 // brouillon : rien n'est public avant la première publication.
 
 import { Prisma } from "@prisma/client";
+import { z } from "zod";
+import { mediaSchema, type MediaValue } from "@/blocks/shared";
+import { WILAYAS } from "@/lib/algeria/wilayas";
+import { productInputSchema } from "@/lib/product-input";
 import { prisma } from "@/lib/prisma";
+import { frenchErrorMap } from "@/lib/zod-fr";
 import { validateSubdomain } from "@/lib/subdomain";
 import { customTemplateForUser } from "@/lib/custom-templates";
 import { pageFromData, templateById } from "@/templates";
 
-type CreateResult =
-  | { ok: true; siteId: string; pageId: string }
-  | { ok: false; field: "name" | "subdomain" | "template"; error: string };
+export type CreateSiteField = "name" | "subdomain" | "template" | "productName" | "price" | "comparePrice" | "stock" | "shippingHome" | "shippingOffice";
+
+type CreateResult = { ok: true; siteId: string; pageId: string } | { ok: false; field: CreateSiteField; error: string };
+
+/** Produit saisi dans l'assistant : sans option, une photo au plus. */
+export type StarterProduct = { name: string; price: number; comparePrice: number | null; stock: number; image: MediaValue | null };
+
+/** Livraison saisie dans l'assistant : un prix pour toutes les wilayas. */
+export type StarterShipping = { home: number; office: number | null };
+
+const PRODUCT_FIELDS: Record<string, CreateSiteField> = { name: "productName", price: "price", comparePrice: "comparePrice", stocks: "stock" };
+
+function parseProduct(product: StarterProduct): { ok: true; data: Prisma.ProductCreateWithoutTenantInput } | { ok: false; field: CreateSiteField; error: string } {
+  const image = product.image ? mediaSchema.safeParse(product.image) : null;
+  if (image && !image.success) return { ok: false, field: "productName", error: "Photo invalide" };
+  const parsed = productInputSchema.safeParse(
+    {
+      name: product.name,
+      description: "",
+      price: product.price,
+      comparePrice: product.comparePrice,
+      images: image?.success ? [image.data] : [],
+      optionAxes: [],
+      stocks: { "": product.stock },
+      active: true,
+    },
+    { errorMap: frenchErrorMap },
+  );
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { ok: false, field: PRODUCT_FIELDS[String(issue?.path[0])] ?? "productName", error: issue?.message ?? "Produit invalide" };
+  }
+  const data = parsed.data;
+  return {
+    ok: true,
+    data: {
+      name: data.name,
+      description: "",
+      price: data.price,
+      comparePrice: data.comparePrice,
+      images: data.images as Prisma.InputJsonValue,
+      optionAxes: [],
+      active: true,
+      variants: { create: [{ options: {}, stock: data.stocks[""] ?? 0 }] },
+    },
+  };
+}
+
+const shippingPrice = z.number({ invalid_type_error: "Prix en dinars" }).int("Prix en dinars entiers").min(0, "Prix positif").max(100_000);
+
+function parseShipping(shipping: StarterShipping): { ok: true; data: StarterShipping } | { ok: false; field: CreateSiteField; error: string } {
+  const home = shippingPrice.safeParse(shipping.home, { errorMap: frenchErrorMap });
+  if (!home.success) return { ok: false, field: "shippingHome", error: home.error.issues[0]?.message ?? "Prix invalide" };
+  if (shipping.office === null) return { ok: true, data: { home: home.data, office: null } };
+  const office = shippingPrice.safeParse(shipping.office, { errorMap: frenchErrorMap });
+  if (!office.success) return { ok: false, field: "shippingOffice", error: office.error.issues[0]?.message ?? "Prix invalide" };
+  return { ok: true, data: { home: home.data, office: office.data } };
+}
 
 export async function createSiteForUser(
   user: { id: string; name: string | null; email: string },
-  input: { name: string; subdomain: string; templateId?: string; aiTrainingConsent?: boolean },
+  input: {
+    name: string;
+    subdomain: string;
+    templateId?: string;
+    aiTrainingConsent?: boolean;
+    /** Assistant : produit de la page, créé avec le site (null : plus tard). */
+    product?: StarterProduct | null;
+    /** Assistant : un prix de livraison pour toutes les wilayas (null : plus tard). */
+    shipping?: StarterShipping | null;
+  },
 ): Promise<CreateResult> {
   const name = input.name.trim();
   if (!name) return { ok: false, field: "name", error: "Donnez un nom à votre site" };
@@ -30,6 +99,11 @@ export async function createSiteForUser(
   const subdomain = input.subdomain.trim();
   const subdomainError = validateSubdomain(subdomain);
   if (subdomainError) return { ok: false, field: "subdomain", error: subdomainError };
+
+  const product = input.product ? parseProduct(input.product) : null;
+  if (product && !product.ok) return product;
+  const shipping = input.shipping ? parseShipping(input.shipping) : null;
+  if (shipping && !shipping.ok) return shipping;
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -55,8 +129,19 @@ export async function createSiteForUser(
         data: { tenantId: tenant.id, type: "LANDING", name, subdomain, theme: {}, locale: "fr" },
       });
 
+      const draft = pageFromData(source, name) as { root?: { props?: Record<string, unknown> } };
+      if (product?.ok) {
+        const created = await tx.product.create({ data: { ...product.data, tenant: { connect: { id: tenant.id } } }, select: { id: true } });
+        draft.root = { ...draft.root, props: { ...draft.root?.props, productId: created.id } };
+      }
+      if (shipping?.ok) {
+        await tx.shippingRate.createMany({
+          data: WILAYAS.map((w) => ({ siteId: site.id, wilayaCode: w.code, home: shipping.data.home, office: shipping.data.office })),
+        });
+      }
+
       const page = await tx.page.create({
-        data: { siteId: site.id, slug: "", title: name, draft: pageFromData(source, name) as Prisma.InputJsonValue },
+        data: { siteId: site.id, slug: "", title: name, draft: draft as Prisma.InputJsonValue },
       });
 
       return { ok: true as const, siteId: site.id, pageId: page.id };

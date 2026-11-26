@@ -22,11 +22,14 @@ export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Connexion requise" }, { status: 401 });
 
-  const tenant = await prisma.tenant.findUnique({
+  // L'assistant de création envoie la photo du produit avant que le premier site
+  // existe : le compte vendeur (tenant) naît alors ici, comme il naîtrait avec le site.
+  const tenant = await prisma.tenant.upsert({
     where: { ownerUserId: session.user.id },
+    update: {},
+    create: { ownerUserId: session.user.id, name: session.user.name ?? session.user.email },
     select: { id: true },
   });
-  if (!tenant) return NextResponse.json({ error: "Créez d'abord un site" }, { status: 403 });
 
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > MAX_REQUEST_BYTES) {
