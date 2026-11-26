@@ -92,6 +92,12 @@ describe("Avis clients", () => {
     expect(html).toContain("4 من 5");
   });
 
+  it("dans l'éditeur seulement, un rappel : de vrais avis de clients", () => {
+    const props = { ...reviewsConfig.defaultProps! };
+    expect(renderToStaticMarkup(<Reviews {...props} editing />)).toContain("vrais avis");
+    expect(renderToStaticMarkup(<Reviews {...props} />)).not.toContain("vrais avis");
+  });
+
   it("le schéma refuse une note hors de 1 à 5", () => {
     const bad = { id: "x", ...reviewsConfig.defaultProps, items: [{ name: "a", city: "", rating: 6, text: "b" }] };
     expect(BLOCK_SCHEMAS.Reviews.safeParse(bad).success).toBe(false);

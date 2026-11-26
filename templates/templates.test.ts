@@ -86,6 +86,23 @@ describe("les cinq modèles pro", () => {
   });
 });
 
+describe("les modèles vendent", () => {
+  const types = (id: string) => (templateById(id)!.data as { content: { type: string }[] }).content.map((block) => block.type);
+
+  it.each(TEMPLATES.map((t) => t.id))("%s : avantages, avis et FAQ, bouton Commander collé", (id) => {
+    expect(types(id)).toEqual(expect.arrayContaining(["Features", "Reviews", "Faq", "OrderForm"]));
+    expect((templateById(id)!.data as { root: { props: { stickyOrder?: boolean } } }).root.props.stickyOrder).toBe(true);
+  });
+
+  it("les modèles de vêtements et de chaussures ont un guide des tailles avant la commande", () => {
+    for (const id of ["mode", "chaussures"]) expect(types(id).indexOf("SizeGuide")).toBeLessThan(types(id).indexOf("OrderForm"));
+  });
+
+  it("la FAQ vient après le formulaire : elle répond aux derniers doutes", () => {
+    for (const template of TEMPLATES) expect(types(template.id).indexOf("Faq")).toBeGreaterThan(types(template.id).indexOf("OrderForm"));
+  });
+});
+
 describe("un modèle devient la page du vendeur", () => {
   it.each(TEMPLATES.map((t) => [t.id, t] as const))("%s : l'onglet du navigateur prend le nom du site (titre vide)", (_id, template) => {
     expect((template.data as { root: { props: { title: string } } }).root.props.title).toBe("");

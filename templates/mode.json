@@ -4,7 +4,11 @@
       "title": "",
       "lang": "fr",
       "headingFont": "playfair",
-      "bodyFont": "montserrat"
+      "bodyFont": "montserrat",
+      "brandColor": "#111111",
+      "corners": "square",
+      "stickyOrder": true,
+      "stickyLabel": ""
     }
   },
   "content": [
@@ -97,6 +101,66 @@
       }
     },
     {
+      "type": "SizeGuide",
+      "props": {
+        "id": "tailles-mode",
+        "title": "Guide des tailles",
+        "headers": {
+          "c1": "Taille",
+          "c2": "Poitrine (cm)",
+          "c3": "Taille (cm)",
+          "c4": "Hanches (cm)",
+          "c5": ""
+        },
+        "rows": [
+          {
+            "c1": "S",
+            "c2": "84-88",
+            "c3": "66-70",
+            "c4": "90-94",
+            "c5": ""
+          },
+          {
+            "c1": "M",
+            "c2": "88-92",
+            "c3": "70-74",
+            "c4": "94-98",
+            "c5": ""
+          },
+          {
+            "c1": "L",
+            "c2": "92-98",
+            "c3": "74-80",
+            "c4": "98-104",
+            "c5": ""
+          },
+          {
+            "c1": "XL",
+            "c2": "98-104",
+            "c3": "80-86",
+            "c4": "104-110",
+            "c5": ""
+          }
+        ],
+        "note": "Mesurez-vous sans serrer le mètre. Entre deux tailles, prenez la taille au-dessus.",
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
+        }
+      }
+    },
+    {
       "type": "Image",
       "props": {
         "id": "ambiance-mode",
@@ -121,12 +185,27 @@
       }
     },
     {
-      "type": "Text",
+      "type": "Features",
       "props": {
-        "id": "livraison-mode",
-        "title": "Livraison et paiement",
-        "body": "<p><strong>58 wilayas.</strong> Livraison à domicile ou au bureau de livraison le plus proche.</p><p><strong>Paiement à la livraison.</strong> Vous réglez en espèces, à la réception.</p><p><strong>Un numéro qui répond.</strong> Nous vous appelons pour confirmer la commande.</p>",
-        "align": "center",
+        "id": "garanties-mode",
+        "title": "Commandez l'esprit tranquille",
+        "items": [
+          {
+            "icon": "truck",
+            "title": "Livraison 58 wilayas",
+            "text": "À domicile ou au bureau de livraison le plus proche."
+          },
+          {
+            "icon": "banknote",
+            "title": "Paiement à la livraison",
+            "text": "Vous réglez en espèces, une fois le colis entre vos mains."
+          },
+          {
+            "icon": "phone",
+            "title": "Confirmation par téléphone",
+            "text": "Nous vous appelons avant l'envoi pour vérifier votre commande."
+          }
+        ],
         "typography": {
           "titleSize": "l",
           "titleColor": "auto",
@@ -138,8 +217,52 @@
           "backgroundColor": "#111111",
           "backgroundImage": null,
           "overlay": 40,
+          "minHeight": 0,
           "spacing": "airy",
-          "width": "narrow"
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Reviews",
+      "props": {
+        "id": "avis-mode",
+        "title": "Ils nous ont fait confiance",
+        "showAverage": true,
+        "items": [
+          {
+            "name": "Amina",
+            "city": "Oran",
+            "rating": 5,
+            "text": "La matière est encore plus belle en vrai, et la taille correspond au guide."
+          },
+          {
+            "name": "Yasmine",
+            "city": "Alger",
+            "rating": 5,
+            "text": "Livrée en trois jours, bien emballée. J'ai payé à la réception."
+          },
+          {
+            "name": "Nadia",
+            "city": "Sétif",
+            "rating": 4,
+            "text": "Coupe élégante, je recommande. Le livreur a appelé avant de passer."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
         }
       }
     },
@@ -166,6 +289,46 @@
           "backgroundImage": null,
           "overlay": 40,
           "spacing": "normal",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "faq-mode",
+        "title": "Questions fréquentes",
+        "items": [
+          {
+            "question": "Quand vais-je recevoir ma commande ?",
+            "answer": "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse."
+          },
+          {
+            "question": "Comment se passe le paiement ?",
+            "answer": "En espèces, à la livraison. Vous ne payez rien en ligne."
+          },
+          {
+            "question": "Comment choisir ma taille ?",
+            "answer": "Comparez vos mesures au guide des tailles. Entre deux tailles, prenez la plus grande."
+          },
+          {
+            "question": "Et si la taille ne me va pas ?",
+            "answer": "Appelez-nous dans les 7 jours suivant la réception : nous organisons l'échange."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
           "width": "normal"
         }
       }

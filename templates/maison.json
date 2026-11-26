@@ -4,7 +4,11 @@
       "title": "",
       "lang": "fr",
       "headingFont": "cormorant",
-      "bodyFont": "montserrat"
+      "bodyFont": "montserrat",
+      "brandColor": "#5b6b3a",
+      "corners": "rounded",
+      "stickyOrder": true,
+      "stickyLabel": ""
     }
   },
   "content": [
@@ -121,12 +125,27 @@
       }
     },
     {
-      "type": "Text",
+      "type": "Features",
       "props": {
-        "id": "livraison-maison",
-        "title": "Livraison et paiement",
-        "body": "<p><strong>58 wilayas.</strong> Livraison à domicile ou au bureau de livraison le plus proche.</p><p><strong>Paiement à la livraison.</strong> Vous réglez en espèces, à la réception.</p><p><strong>Un numéro qui répond.</strong> Nous vous appelons pour confirmer la commande.</p>",
-        "align": "center",
+        "id": "garanties-maison",
+        "title": "Commandez l'esprit tranquille",
+        "items": [
+          {
+            "icon": "truck",
+            "title": "Livraison 58 wilayas",
+            "text": "À domicile ou au bureau de livraison le plus proche."
+          },
+          {
+            "icon": "banknote",
+            "title": "Paiement à la livraison",
+            "text": "Vous réglez en espèces, une fois le colis entre vos mains."
+          },
+          {
+            "icon": "phone",
+            "title": "Confirmation par téléphone",
+            "text": "Nous vous appelons avant l'envoi pour vérifier votre commande."
+          }
+        ],
         "typography": {
           "titleSize": "l",
           "titleColor": "auto",
@@ -138,8 +157,52 @@
           "backgroundColor": "#2f3520",
           "backgroundImage": null,
           "overlay": 40,
+          "minHeight": 0,
           "spacing": "airy",
-          "width": "narrow"
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Reviews",
+      "props": {
+        "id": "avis-maison",
+        "title": "Ils nous ont fait confiance",
+        "showAverage": true,
+        "items": [
+          {
+            "name": "Fatima",
+            "city": "Tizi Ouzou",
+            "rating": 5,
+            "text": "Vaisselle magnifique, rien de cassé à la livraison."
+          },
+          {
+            "name": "Samia",
+            "city": "Alger",
+            "rating": 5,
+            "text": "Exactement comme sur les photos. Très bon accueil au téléphone."
+          },
+          {
+            "name": "Houda",
+            "city": "Mostaganem",
+            "rating": 4,
+            "text": "Belle qualité, ma table a changé d'allure."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
         }
       }
     },
@@ -166,6 +229,46 @@
           "backgroundImage": null,
           "overlay": 40,
           "spacing": "normal",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "faq-maison",
+        "title": "Questions fréquentes",
+        "items": [
+          {
+            "question": "Quand vais-je recevoir ma commande ?",
+            "answer": "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse."
+          },
+          {
+            "question": "Comment se passe le paiement ?",
+            "answer": "En espèces, à la livraison. Vous ne payez rien en ligne."
+          },
+          {
+            "question": "Les articles sont-ils bien protégés ?",
+            "answer": "Chaque pièce est emballée une à une. Un article abîmé à la livraison est remplacé."
+          },
+          {
+            "question": "Passent-ils au lave-vaisselle ?",
+            "answer": "Oui, à 50 °C au plus. Le lavage à la main les garde plus longtemps éclatants."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
           "width": "normal"
         }
       }

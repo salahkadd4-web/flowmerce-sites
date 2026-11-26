@@ -50,5 +50,5 @@ export const reviewsConfig: ComponentConfig<Props> = {
     style: sectionStyleSchema.parse(undefined),
   },
   render: ({ puck, id: _id, ...props }) =>
-    createElement(Reviews, { ...props, lang: (puck.metadata as Partial<StorefrontMetadata>).lang ?? "fr" }),
+    createElement(Reviews, { ...props, lang: (puck.metadata as Partial<StorefrontMetadata>).lang ?? "fr", editing: puck.isEditing }),
 };

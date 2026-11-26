@@ -27,11 +27,11 @@ function Stars({ rating, label }: { rating: number; label: string }) {
 }
 
 type Props = Omit<ReviewsProps, "id" | "typography" | "style" | "showAverage"> &
-  Partial<Pick<ReviewsProps, "typography" | "style" | "showAverage">> & { lang?: PageLang };
+  Partial<Pick<ReviewsProps, "typography" | "style" | "showAverage">> & { lang?: PageLang; editing?: boolean };
 
 const DEFAULTS = { tone: "light" as const, className: "bg-page", padding: "py-10", width: "max-w-5xl" };
 
-export function Reviews({ title, items, showAverage = true, lang = "fr", typography = DEFAULT_TYPOGRAPHY, style = DEFAULT_SECTION_STYLE }: Props) {
+export function Reviews({ title, items, showAverage = true, lang = "fr", editing = false, typography = DEFAULT_TYPOGRAPHY, style = DEFAULT_SECTION_STYLE }: Props) {
   const shown = items.filter((item) => hasPlainText(item.text) || hasPlainText(item.name));
   if (shown.length === 0 && !hasPlainText(title)) return null;
   const t = BUYER_TEXT[lang];
@@ -59,6 +59,11 @@ export function Reviews({ title, items, showAverage = true, lang = "fr", typogra
             </p>
           )}
         </div>
+      )}
+      {editing && (
+        <p className="rounded-control border-2 border-dashed border-current px-4 py-2 text-center text-[13px] opacity-80">
+          Affichez seulement de vrais avis de vos clients, avec leur accord : un faux avis fait perdre la confiance des acheteurs.
+        </p>
       )}
       {shown.length > 0 && (
         <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">

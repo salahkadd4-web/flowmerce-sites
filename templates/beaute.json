@@ -4,7 +4,11 @@
       "title": "",
       "lang": "fr",
       "headingFont": "cormorant",
-      "bodyFont": "montserrat"
+      "bodyFont": "montserrat",
+      "brandColor": "#9c5563",
+      "corners": "pill",
+      "stickyOrder": true,
+      "stickyLabel": ""
     }
   },
   "content": [
@@ -121,12 +125,27 @@
       }
     },
     {
-      "type": "Text",
+      "type": "Features",
       "props": {
-        "id": "livraison-beaute",
-        "title": "Livraison et paiement",
-        "body": "<p><strong>58 wilayas.</strong> Livraison à domicile ou au bureau de livraison le plus proche.</p><p><strong>Paiement à la livraison.</strong> Vous réglez en espèces, à la réception.</p><p><strong>Un numéro qui répond.</strong> Nous vous appelons pour confirmer la commande.</p>",
-        "align": "center",
+        "id": "garanties-beaute",
+        "title": "Commandez l'esprit tranquille",
+        "items": [
+          {
+            "icon": "truck",
+            "title": "Livraison 58 wilayas",
+            "text": "À domicile ou au bureau de livraison le plus proche."
+          },
+          {
+            "icon": "banknote",
+            "title": "Paiement à la livraison",
+            "text": "Vous réglez en espèces, une fois le colis entre vos mains."
+          },
+          {
+            "icon": "phone",
+            "title": "Confirmation par téléphone",
+            "text": "Nous vous appelons avant l'envoi pour vérifier votre commande."
+          }
+        ],
         "typography": {
           "titleSize": "l",
           "titleColor": "auto",
@@ -138,8 +157,52 @@
           "backgroundColor": "#3b2a2d",
           "backgroundImage": null,
           "overlay": 40,
+          "minHeight": 0,
           "spacing": "airy",
-          "width": "narrow"
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Reviews",
+      "props": {
+        "id": "avis-beaute",
+        "title": "Ils nous ont fait confiance",
+        "showAverage": true,
+        "items": [
+          {
+            "name": "Sara",
+            "city": "Constantine",
+            "rating": 5,
+            "text": "Ma peau est plus douce après deux semaines, et le parfum est très agréable."
+          },
+          {
+            "name": "Lina",
+            "city": "Tlemcen",
+            "rating": 5,
+            "text": "Produit conforme, bien emballé, payé à la livraison."
+          },
+          {
+            "name": "Imane",
+            "city": "Béjaïa",
+            "rating": 4,
+            "text": "Texture légère, elle convient à ma peau sensible."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
         }
       }
     },
@@ -166,6 +229,46 @@
           "backgroundImage": null,
           "overlay": 40,
           "spacing": "normal",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "faq-beaute",
+        "title": "Questions fréquentes",
+        "items": [
+          {
+            "question": "Quand vais-je recevoir ma commande ?",
+            "answer": "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse."
+          },
+          {
+            "question": "Comment se passe le paiement ?",
+            "answer": "En espèces, à la livraison. Vous ne payez rien en ligne."
+          },
+          {
+            "question": "Convient-il aux peaux sensibles ?",
+            "answer": "Oui, la formule est douce. Faites un essai sur une petite zone avant la première utilisation."
+          },
+          {
+            "question": "Combien de temps dure un flacon ?",
+            "answer": "Environ un mois en utilisation quotidienne."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
           "width": "normal"
         }
       }

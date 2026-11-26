@@ -4,7 +4,9 @@
       "title": "",
       "lang": "fr",
       "headingFont": "system",
-      "bodyFont": "system"
+      "bodyFont": "system",
+      "stickyOrder": true,
+      "stickyLabel": ""
     }
   },
   "content": [
@@ -32,15 +34,72 @@
       }
     },
     {
-      "type": "Text",
+      "type": "Features",
       "props": {
-        "id": "text-1",
-        "title": "Pourquoi choisir notre produit",
-        "body": "Premier avantage : dites ce qui le rend unique.\n\nDeuxième avantage : rassurez sur la qualité.\n\nTroisième avantage : livraison partout en Algérie, paiement à la livraison.",
-        "align": "left",
+        "id": "avantages-1",
+        "title": "Pourquoi commander chez nous",
+        "items": [
+          {
+            "icon": "truck",
+            "title": "Livraison 58 wilayas",
+            "text": "À domicile ou au bureau de livraison le plus proche."
+          },
+          {
+            "icon": "banknote",
+            "title": "Paiement à la livraison",
+            "text": "Vous réglez en espèces, une fois le colis entre vos mains."
+          },
+          {
+            "icon": "phone",
+            "title": "Confirmation par téléphone",
+            "text": "Nous vous appelons avant l'envoi pour vérifier votre commande."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
         "style": {
           "background": "color",
-          "backgroundColor": "#faf6f0"
+          "backgroundColor": "#faf6f0",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "normal",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Reviews",
+      "props": {
+        "id": "avis-1",
+        "title": "Ils nous ont fait confiance",
+        "showAverage": true,
+        "items": [
+          {
+            "name": "Prénom du client",
+            "city": "Wilaya",
+            "rating": 5,
+            "text": "Remplacez ce texte par l'avis d'un vrai client : ce qu'il a aimé, la livraison, la qualité."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "default",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "normal",
+          "width": "normal"
         }
       }
     },
@@ -50,6 +109,42 @@
         "id": "order-form-1",
         "title": "Commandez maintenant, payez à la livraison",
         "submitLabel": "Confirmer la commande"
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "faq-1",
+        "title": "Questions fréquentes",
+        "items": [
+          {
+            "question": "Quand vais-je recevoir ma commande ?",
+            "answer": "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse."
+          },
+          {
+            "question": "Comment se passe le paiement ?",
+            "answer": "En espèces, à la livraison. Vous ne payez rien en ligne."
+          },
+          {
+            "question": "Et si l'article ne me convient pas ?",
+            "answer": "Appelez-nous dans les 7 jours suivant la réception : nous trouvons une solution."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "default",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "normal",
+          "width": "normal"
+        }
       }
     },
     {

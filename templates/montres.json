@@ -4,7 +4,11 @@
       "title": "",
       "lang": "fr",
       "headingFont": "playfair",
-      "bodyFont": "montserrat"
+      "bodyFont": "montserrat",
+      "brandColor": "#0e1420",
+      "corners": "square",
+      "stickyOrder": true,
+      "stickyLabel": ""
     }
   },
   "content": [
@@ -121,12 +125,27 @@
       }
     },
     {
-      "type": "Text",
+      "type": "Features",
       "props": {
-        "id": "livraison-montres",
-        "title": "Livraison et paiement",
-        "body": "<p><strong>58 wilayas.</strong> Livraison à domicile ou au bureau de livraison le plus proche.</p><p><strong>Paiement à la livraison.</strong> Vous réglez en espèces, à la réception.</p><p><strong>Un numéro qui répond.</strong> Nous vous appelons pour confirmer la commande.</p>",
-        "align": "center",
+        "id": "garanties-montres",
+        "title": "Commandez l'esprit tranquille",
+        "items": [
+          {
+            "icon": "truck",
+            "title": "Livraison 58 wilayas",
+            "text": "À domicile ou au bureau de livraison le plus proche."
+          },
+          {
+            "icon": "banknote",
+            "title": "Paiement à la livraison",
+            "text": "Vous réglez en espèces, une fois le colis entre vos mains."
+          },
+          {
+            "icon": "phone",
+            "title": "Confirmation par téléphone",
+            "text": "Nous vous appelons avant l'envoi pour vérifier votre commande."
+          }
+        ],
         "typography": {
           "titleSize": "l",
           "titleColor": "auto",
@@ -138,8 +157,52 @@
           "backgroundColor": "#0e1420",
           "backgroundImage": null,
           "overlay": 40,
+          "minHeight": 0,
           "spacing": "airy",
-          "width": "narrow"
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Reviews",
+      "props": {
+        "id": "avis-montres",
+        "title": "Ils nous ont fait confiance",
+        "showAverage": true,
+        "items": [
+          {
+            "name": "Sofiane",
+            "city": "Oran",
+            "rating": 5,
+            "text": "Offerte à mon père, il ne la quitte plus. L'écrin est superbe."
+          },
+          {
+            "name": "Rania",
+            "city": "Alger",
+            "rating": 5,
+            "text": "Encore plus belle qu'en photo. Livrée en 48 heures."
+          },
+          {
+            "name": "Walid",
+            "city": "Batna",
+            "rating": 4,
+            "text": "Bonne finition et bracelet confortable. Je recommande."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
         }
       }
     },
@@ -166,6 +229,46 @@
           "backgroundImage": null,
           "overlay": 40,
           "spacing": "normal",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "faq-montres",
+        "title": "Questions fréquentes",
+        "items": [
+          {
+            "question": "Quand vais-je recevoir ma commande ?",
+            "answer": "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse."
+          },
+          {
+            "question": "Comment se passe le paiement ?",
+            "answer": "En espèces, à la livraison. Vous ne payez rien en ligne."
+          },
+          {
+            "question": "La montre est-elle garantie ?",
+            "answer": "Oui, elle est garantie un an contre tout défaut de fabrication."
+          },
+          {
+            "question": "Puis-je l'offrir en cadeau ?",
+            "answer": "Bien sûr : elle est livrée dans son écrin, prête à offrir."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
           "width": "normal"
         }
       }

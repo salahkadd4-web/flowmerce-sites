@@ -4,7 +4,11 @@
       "title": "",
       "lang": "fr",
       "headingFont": "montserrat",
-      "bodyFont": "montserrat"
+      "bodyFont": "montserrat",
+      "brandColor": "#8a6a3b",
+      "corners": "rounded",
+      "stickyOrder": true,
+      "stickyLabel": ""
     }
   },
   "content": [
@@ -97,6 +101,87 @@
       }
     },
     {
+      "type": "SizeGuide",
+      "props": {
+        "id": "tailles-chaussures",
+        "title": "Guide des tailles",
+        "headers": {
+          "c1": "Pointure",
+          "c2": "Longueur du pied (cm)",
+          "c3": "",
+          "c4": "",
+          "c5": ""
+        },
+        "rows": [
+          {
+            "c1": "39",
+            "c2": "25",
+            "c3": "",
+            "c4": "",
+            "c5": ""
+          },
+          {
+            "c1": "40",
+            "c2": "25,7",
+            "c3": "",
+            "c4": "",
+            "c5": ""
+          },
+          {
+            "c1": "41",
+            "c2": "26,3",
+            "c3": "",
+            "c4": "",
+            "c5": ""
+          },
+          {
+            "c1": "42",
+            "c2": "27",
+            "c3": "",
+            "c4": "",
+            "c5": ""
+          },
+          {
+            "c1": "43",
+            "c2": "27,7",
+            "c3": "",
+            "c4": "",
+            "c5": ""
+          },
+          {
+            "c1": "44",
+            "c2": "28,3",
+            "c3": "",
+            "c4": "",
+            "c5": ""
+          },
+          {
+            "c1": "45",
+            "c2": "29",
+            "c3": "",
+            "c4": "",
+            "c5": ""
+          }
+        ],
+        "note": "Mesurez votre pied le soir, talon contre un mur. Entre deux pointures, prenez la plus grande.",
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
+        }
+      }
+    },
+    {
       "type": "Image",
       "props": {
         "id": "ambiance-chaussures",
@@ -121,12 +206,27 @@
       }
     },
     {
-      "type": "Text",
+      "type": "Features",
       "props": {
-        "id": "livraison-chaussures",
-        "title": "Livraison et paiement",
-        "body": "<p><strong>58 wilayas.</strong> Livraison à domicile ou au bureau de livraison le plus proche.</p><p><strong>Paiement à la livraison.</strong> Vous réglez en espèces, à la réception.</p><p><strong>Un numéro qui répond.</strong> Nous vous appelons pour confirmer la commande.</p>",
-        "align": "center",
+        "id": "garanties-chaussures",
+        "title": "Commandez l'esprit tranquille",
+        "items": [
+          {
+            "icon": "truck",
+            "title": "Livraison 58 wilayas",
+            "text": "À domicile ou au bureau de livraison le plus proche."
+          },
+          {
+            "icon": "banknote",
+            "title": "Paiement à la livraison",
+            "text": "Vous réglez en espèces, une fois le colis entre vos mains."
+          },
+          {
+            "icon": "phone",
+            "title": "Confirmation par téléphone",
+            "text": "Nous vous appelons avant l'envoi pour vérifier votre commande."
+          }
+        ],
         "typography": {
           "titleSize": "l",
           "titleColor": "auto",
@@ -138,8 +238,52 @@
           "backgroundColor": "#1c1c1e",
           "backgroundImage": null,
           "overlay": 40,
+          "minHeight": 0,
           "spacing": "airy",
-          "width": "narrow"
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Reviews",
+      "props": {
+        "id": "avis-chaussures",
+        "title": "Ils nous ont fait confiance",
+        "showAverage": true,
+        "items": [
+          {
+            "name": "Karim",
+            "city": "Alger",
+            "rating": 5,
+            "text": "Cuir de qualité, finitions propres. La pointure est exacte."
+          },
+          {
+            "name": "Yacine",
+            "city": "Blida",
+            "rating": 5,
+            "text": "Confortables dès le premier jour. Livraison rapide."
+          },
+          {
+            "name": "Mehdi",
+            "city": "Annaba",
+            "rating": 4,
+            "text": "Très belle paire. J'ai échangé pour la pointure au-dessus sans problème."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
+          "width": "normal"
         }
       }
     },
@@ -166,6 +310,46 @@
           "backgroundImage": null,
           "overlay": 40,
           "spacing": "normal",
+          "width": "normal"
+        }
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "faq-chaussures",
+        "title": "Questions fréquentes",
+        "items": [
+          {
+            "question": "Quand vais-je recevoir ma commande ?",
+            "answer": "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse."
+          },
+          {
+            "question": "Comment se passe le paiement ?",
+            "answer": "En espèces, à la livraison. Vous ne payez rien en ligne."
+          },
+          {
+            "question": "Comment choisir ma pointure ?",
+            "answer": "Mesurez votre pied et comparez au guide des pointures. Entre deux pointures, prenez la plus grande."
+          },
+          {
+            "question": "Et si la pointure ne va pas ?",
+            "answer": "Appelez-nous dans les 7 jours suivant la réception : nous échangeons la paire."
+          }
+        ],
+        "typography": {
+          "titleSize": "l",
+          "titleColor": "auto",
+          "textSize": "m",
+          "textColor": "auto"
+        },
+        "style": {
+          "background": "color",
+          "backgroundColor": "#ffffff",
+          "backgroundImage": null,
+          "overlay": 40,
+          "minHeight": 0,
+          "spacing": "airy",
           "width": "normal"
         }
       }
