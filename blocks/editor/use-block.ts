@@ -4,7 +4,7 @@
 
 import { createUsePuck, useGetPuck } from "@puckeditor/core";
 import { useCallback } from "react";
-import { GROUP_DEFAULTS, updateBlock, updateRoot, withPath } from "./block-patch";
+import { GROUP_DEFAULTS, updateBlock, updateRoot, withPath, type PatchOptions } from "./block-patch";
 
 const usePuck = createUsePuck();
 
@@ -17,8 +17,8 @@ export function useSelectedBlock() {
 
   /** Écrit une valeur à « groupe.réglage » ou « réglage » dans la section choisie. */
   const set = useCallback(
-    (path: string, value: unknown) => {
-      if (id) updateBlock(getPuck, id, (props) => withPath(props, path, value, GROUP_DEFAULTS));
+    (path: string, value: unknown, options?: PatchOptions) => {
+      if (id) updateBlock(getPuck, id, (props) => withPath(props, path, value, GROUP_DEFAULTS), options);
     },
     [getPuck, id],
   );
@@ -38,7 +38,8 @@ export function usePageRoot() {
 export function useBlockSetter(id: string) {
   const getPuck = useGetPuck();
   return useCallback(
-    (path: string, value: unknown) => updateBlock(getPuck, id, (props) => withPath(props, path, value, GROUP_DEFAULTS)),
+    (path: string, value: unknown, options?: PatchOptions) =>
+      updateBlock(getPuck, id, (props) => withPath(props, path, value, GROUP_DEFAULTS), options),
     [getPuck, id],
   );
 }

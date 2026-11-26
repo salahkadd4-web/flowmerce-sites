@@ -53,6 +53,14 @@ describe("updateBlock", () => {
     });
   });
 
+  it("un aperçu en cours de geste n'entre pas dans l'historique", () => {
+    const { dispatch, getPuck } = fakePuck();
+    updateBlock(getPuck, "hero-1", (props) => ({ ...props, title: "y" }), { recordHistory: false });
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "replace", recordHistory: false }));
+    updateBlock(getPuck, "hero-1", (props) => props);
+    expect(dispatch.mock.calls[1][0]).not.toHaveProperty("recordHistory");
+  });
+
   it("ne fait rien pour un bloc inconnu", () => {
     const { dispatch, getPuck } = fakePuck();
     updateBlock(getPuck, "absent", (props) => props);

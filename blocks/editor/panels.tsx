@@ -18,7 +18,7 @@ import {
   type SectionStyle,
   type Typography,
 } from "@/blocks/style";
-import { readGroup } from "./block-patch";
+import { readGroup, type PatchOptions } from "./block-patch";
 import { ColorSwatches } from "./ColorSwatches";
 import { productAnchor } from "@/blocks/product/ProductBlock";
 import { linkError, linkTargetOf, normalizeLink, ORDER_ANCHOR } from "./links";
@@ -29,7 +29,7 @@ import { usePageRoot, type BlockProps } from "./use-block";
 
 const usePuck = createUsePuck();
 
-type Setter = (path: string, value: unknown) => void;
+type Setter = (path: string, value: unknown, options?: PatchOptions) => void;
 type PanelProps = { props: BlockProps; set: Setter };
 
 export const SIZE_CHOICES = [
@@ -54,7 +54,7 @@ export function FondPanel({ props, set }: PanelProps) {
         ]}
       />
       {style.background === "color" && (
-        <ColorSwatches label="Couleur du fond" value={style.backgroundColor} onChange={(value) => set("style.backgroundColor", value)} />
+        <ColorSwatches label="Couleur du fond" value={style.backgroundColor} onChange={(value, options) => set("style.backgroundColor", value, options)} />
       )}
       {style.background === "image" && (
         <>
@@ -115,13 +115,13 @@ export function TextStylePanel({ props, set, title = true, text = true }: PanelP
       {title && (
         <>
           <SegmentedChoice label="Taille du titre" value={typography.titleSize} onChange={(v) => set("typography.titleSize", v)} options={SIZE_CHOICES} />
-          <ColorSwatches label="Couleur du titre" value={typography.titleColor} onChange={(v) => set("typography.titleColor", v)} allowAuto />
+          <ColorSwatches label="Couleur du titre" value={typography.titleColor} onChange={(v, options) => set("typography.titleColor", v, options)} allowAuto />
         </>
       )}
       {text && (
         <>
           <SegmentedChoice label="Taille du texte" value={typography.textSize} onChange={(v) => set("typography.textSize", v)} options={SIZE_CHOICES} />
-          <ColorSwatches label="Couleur du texte" value={typography.textColor} onChange={(v) => set("typography.textColor", v)} allowAuto />
+          <ColorSwatches label="Couleur du texte" value={typography.textColor} onChange={(v, options) => set("typography.textColor", v, options)} allowAuto />
         </>
       )}
     </>
@@ -130,12 +130,12 @@ export function TextStylePanel({ props, set, title = true, text = true }: PanelP
 
 export function ButtonColorPanel({ props, set }: PanelProps) {
   const button = readGroup<ButtonStyle>(props, "button", DEFAULT_BUTTON);
-  return <ColorSwatches label="Couleur du bouton" value={button.color} onChange={(v) => set("button.color", v)} allowAuto />;
+  return <ColorSwatches label="Couleur du bouton" value={button.color} onChange={(v, options) => set("button.color", v, options)} allowAuto />;
 }
 
 export function ButtonTextPanel({ props, set }: PanelProps) {
   const button = readGroup<ButtonStyle>(props, "button", DEFAULT_BUTTON);
-  return <ColorSwatches label="Couleur du texte du bouton" value={button.textColor} onChange={(v) => set("button.textColor", v)} allowAuto />;
+  return <ColorSwatches label="Couleur du texte du bouton" value={button.textColor} onChange={(v, options) => set("button.textColor", v, options)} allowAuto />;
 }
 
 export function ButtonSizePanel({ props, set }: PanelProps) {

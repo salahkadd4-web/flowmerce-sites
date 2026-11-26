@@ -6,9 +6,11 @@
 
 import { FieldLabel } from "@puckeditor/core";
 import { Check, Palette } from "lucide-react";
+import { useState } from "react";
 import type { ColorOptions } from "@/blocks/fields/editor-fields";
 import { PALETTE } from "@/blocks/style";
 import { FOCUS } from "@/components/dashboard/ui";
+import { useColorCommit } from "./use-color-commit";
 
 type Props = {
   id: string;
@@ -22,7 +24,15 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 export function ColorField({ id, field, value, onChange, readOnly }: Props) {
   const allowAuto = field.editorOptions?.auto ?? false;
-  const current = value && (value === "auto" || HEX.test(value)) ? value : allowAuto ? "auto" : "#ffffff";
+  // Couleur personnalisée en cours de glissé : affichée ici, enregistrée au relâchement
+  // (une seule étape d'annulation).
+  const [dragging, setDragging] = useState<string | null>(null);
+  const custom = useColorCommit((color) => {
+    setDragging(null);
+    onChange(color);
+  });
+  const shown = dragging ?? value;
+  const current = shown && (shown === "auto" || HEX.test(shown)) ? shown : allowAuto ? "auto" : "#ffffff";
   const inPalette = PALETTE.some((c) => c.hex.toLowerCase() === current.toLowerCase());
   const swatch = `relative size-7 rounded-full border border-line ${FOCUS} disabled:cursor-not-allowed`;
 
@@ -66,11 +76,12 @@ export function ColorField({ id, field, value, onChange, readOnly }: Props) {
         </div>
         <label htmlFor={id} className="flex items-center gap-2 text-[12px] text-body">
           <input
+            ref={custom}
             id={id}
             type="color"
             disabled={readOnly}
             value={current === "auto" ? "#ffffff" : current}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => setDragging(e.target.value)}
             className={`size-7 cursor-pointer rounded border border-line bg-white p-0.5 ${FOCUS}`}
           />
           Personnalisée

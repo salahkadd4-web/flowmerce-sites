@@ -46,7 +46,7 @@ export function textToolbar(style: TextStyle): ComponentType {
             <SegmentedChoice label="Taille" value={typography[style.size]} options={SIZE_CHOICES} onChange={(v) => set(`typography.${style.size}`, v)} />
           </Popover>
           <Popover label="Couleur du texte" icon={Baseline} text="Couleur">
-            <ColorSwatches label="Couleur" value={typography[style.color]} onChange={(v) => set(`typography.${style.color}`, v)} allowAuto />
+            <ColorSwatches label="Couleur" value={typography[style.color]} onChange={(v, options) => set(`typography.${style.color}`, v, options)} allowAuto />
           </Popover>
           {style.align && (
             <ToolbarButton

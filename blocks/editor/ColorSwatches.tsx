@@ -6,12 +6,14 @@
 
 import { Check } from "lucide-react";
 import { useId } from "react";
+import { useColorCommit } from "@/blocks/fields/use-color-commit";
 import { PALETTE } from "@/blocks/style";
 
 type Props = {
   label: string;
   value: string | undefined;
-  onChange: (value: string) => void;
+  /** recordHistory: false pendant le glissé de la couleur personnalisée (aperçu seulement). */
+  onChange: (value: string, options?: { recordHistory?: boolean }) => void;
   allowAuto?: boolean;
 };
 
@@ -20,6 +22,8 @@ const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visib
 
 export function ColorSwatches({ label, value, onChange, allowAuto = false }: Props) {
   const id = useId();
+  // Glissé : aperçu hors historique ; relâchement : une seule étape d'annulation.
+  const custom = useColorCommit((color) => onChange(color));
   const current = value && (value === "auto" || HEX.test(value)) ? value : allowAuto ? "auto" : "#ffffff";
   const inPalette = PALETTE.some((c) => c.hex.toLowerCase() === current.toLowerCase());
 
@@ -58,10 +62,11 @@ export function ColorSwatches({ label, value, onChange, allowAuto = false }: Pro
       </div>
       <label htmlFor={id} className="flex items-center gap-2 text-[12px] text-body">
         <input
+          ref={custom}
           id={id}
           type="color"
           value={current === "auto" ? "#ffffff" : current}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value, { recordHistory: false })}
           className={`size-7 cursor-pointer rounded border border-line bg-white p-0.5 ${RING}`}
         />
         Autre couleur

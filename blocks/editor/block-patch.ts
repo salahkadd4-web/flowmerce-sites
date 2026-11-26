@@ -35,8 +35,11 @@ export function withPath(props: Props, path: string, value: unknown, defaults: R
   return { ...props, [head]: withPath(base, rest.join("."), value, {}) };
 }
 
+/** Une modification hors de l'historique : aperçu pendant un geste (couleur glissée). */
+export type PatchOptions = { recordHistory?: boolean };
+
 /** Remplace les réglages d'un bloc ; sans effet si le bloc n'existe plus. */
-export function updateBlock(getPuck: GetPuck, id: string, change: (props: Props) => Props): void {
+export function updateBlock(getPuck: GetPuck, id: string, change: (props: Props) => Props, options: PatchOptions = {}): void {
   const { getItemById, getSelectorForId, dispatch } = getPuck();
   const item = getItemById(id);
   const selector = getSelectorForId(id);
@@ -46,6 +49,7 @@ export function updateBlock(getPuck: GetPuck, id: string, change: (props: Props)
     destinationIndex: selector.index,
     destinationZone: selector.zone,
     data: { ...item, props: change(item.props as Props) as typeof item.props },
+    ...(options.recordHistory === false ? { recordHistory: false } : {}),
   });
 }
 
