@@ -10,6 +10,11 @@ import { orderFormConfig } from "@/blocks/order-form/config";
 import { productConfig } from "@/blocks/product/config";
 import { rootConfig } from "@/blocks/root/config";
 import { textConfig } from "@/blocks/text/config";
+import { countdownConfig } from "@/blocks/countdown/config";
+import { faqConfig } from "@/blocks/faq/config";
+import { featuresConfig } from "@/blocks/features/config";
+import { reviewsConfig } from "@/blocks/reviews/config";
+import { sizeGuideConfig } from "@/blocks/size-guide/config";
 
 export const puckConfig: Config = {
   components: {
@@ -19,6 +24,11 @@ export const puckConfig: Config = {
     OrderForm: orderFormConfig,
     Image: imageConfig,
     Footer: footerConfig,
+    Features: featuresConfig,
+    Reviews: reviewsConfig,
+    Faq: faqConfig,
+    Countdown: countdownConfig,
+    SizeGuide: sizeGuideConfig,
   } as Config["components"],
   root: rootConfig,
 };

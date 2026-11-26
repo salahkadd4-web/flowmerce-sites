@@ -11,6 +11,7 @@ import type { ImageToolbarProps } from "@/blocks/editor/ImageToolbar";
 import { ResizableImageBox } from "@/blocks/editor/ResizableImageBox";
 import { textToolbar, type TextStyle } from "@/blocks/editor/TextToolbar";
 import { ColorField } from "@/blocks/fields/ColorField";
+import { DateTimeField } from "@/blocks/fields/DateTimeField";
 import { FrameField } from "@/blocks/fields/FrameField";
 import type { EditorFieldKind } from "@/blocks/fields/editor-fields";
 import { MediaField } from "@/blocks/fields/MediaField";
@@ -25,6 +26,7 @@ const RENDERERS: Record<EditorFieldKind, unknown> = {
   range: RangeField,
   color: ColorField,
   frame: FrameField,
+  datetime: DateTimeField,
 };
 
 type ImageToolbarSetup = Omit<ImageToolbarProps, "blockId">;

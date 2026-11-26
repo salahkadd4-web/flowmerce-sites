@@ -9,8 +9,13 @@ import { IMAGE_FIELD_LABELS, imageSchema } from "@/blocks/image/schema";
 import { ORDER_FORM_FIELD_LABELS, orderFormSchema } from "@/blocks/order-form/schema";
 import { PRODUCT_FIELD_LABELS, productSchema } from "@/blocks/product/schema";
 import { TEXT_FIELD_LABELS, textSchema } from "@/blocks/text/schema";
+import { COUNTDOWN_FIELD_LABELS, countdownSchema } from "@/blocks/countdown/schema";
+import { FAQ_FIELD_LABELS, faqSchema } from "@/blocks/faq/schema";
+import { FEATURES_FIELD_LABELS, featuresSchema } from "@/blocks/features/schema";
+import { REVIEWS_FIELD_LABELS, reviewsSchema } from "@/blocks/reviews/schema";
+import { SIZE_GUIDE_FIELD_LABELS, sizeGuideSchema } from "@/blocks/size-guide/schema";
 
-export const BLOCK_TYPES = ["Hero", "Text", "Image", "Footer", "Product", "OrderForm"] as const;
+export const BLOCK_TYPES = ["Hero", "Text", "Image", "Footer", "Product", "OrderForm", "Features", "Reviews", "Faq", "Countdown", "SizeGuide"] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export const BLOCK_SCHEMAS: Record<BlockType, z.ZodTypeAny> = {
@@ -20,6 +25,11 @@ export const BLOCK_SCHEMAS: Record<BlockType, z.ZodTypeAny> = {
   Footer: footerSchema,
   Product: productSchema,
   OrderForm: orderFormSchema,
+  Features: featuresSchema,
+  Reviews: reviewsSchema,
+  Faq: faqSchema,
+  Countdown: countdownSchema,
+  SizeGuide: sizeGuideSchema,
 };
 
 /** Nom du bloc tel que le vendeur le voit dans l'éditeur. */
@@ -30,6 +40,11 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   Footer: "Pied de page",
   Product: "Fiche produit",
   OrderForm: "Formulaire de commande",
+  Features: "Avantages",
+  Reviews: "Avis clients",
+  Faq: "Questions fréquentes",
+  Countdown: "Offre limitée",
+  SizeGuide: "Guide des tailles",
 };
 
 /** Ce que fait chaque bloc, sous son nom dans la colonne des blocs de l'éditeur. */
@@ -40,6 +55,11 @@ export const BLOCK_DESCRIPTIONS: Record<BlockType, string> = {
   OrderForm: "Commande payée à la livraison",
   Image: "Une photo, sa taille et sa légende",
   Footer: "Contacts, réseaux et politique de retour",
+  Features: "Livraison, paiement, garantie : vos arguments en icônes",
+  Reviews: "Témoignages et note moyenne de vos clients",
+  Faq: "Les réponses aux doutes avant d'acheter",
+  Countdown: "Promotion jusqu'à une date, avec compte à rebours",
+  SizeGuide: "Tableau des tailles et conseil",
 };
 
 export const BLOCK_FIELD_LABELS: Record<BlockType, Record<string, string>> = {
@@ -49,6 +69,11 @@ export const BLOCK_FIELD_LABELS: Record<BlockType, Record<string, string>> = {
   Footer: FOOTER_FIELD_LABELS,
   Product: PRODUCT_FIELD_LABELS,
   OrderForm: ORDER_FORM_FIELD_LABELS,
+  Features: FEATURES_FIELD_LABELS,
+  Reviews: REVIEWS_FIELD_LABELS,
+  Faq: FAQ_FIELD_LABELS,
+  Countdown: COUNTDOWN_FIELD_LABELS,
+  SizeGuide: SIZE_GUIDE_FIELD_LABELS,
 };
 
 export function isBlockType(type: unknown): type is BlockType {

@@ -47,6 +47,17 @@ export type BuyerText = {
   thanksCod: string;
   reference: string;
   backToShop: string;
+  /** « {n} » : nombre d'avis. */
+  reviewsCount: string;
+  /** « {n} » : note sur 5. */
+  ratingOutOf: string;
+  offerEndsIn: string;
+  days: string;
+  hours: string;
+  minutes: string;
+  seconds: string;
+  /** Bouton collant du téléphone, quand le vendeur n'a pas écrit le sien. */
+  orderNow: string;
   errors: {
     generic: string;
     network: string;
@@ -96,6 +107,14 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     thanksCod: "Vous paierez à la livraison.",
     reference: "Référence de votre commande :",
     backToShop: "Retour à la boutique",
+    reviewsCount: "{n} avis",
+    ratingOutOf: "{n} sur 5",
+    offerEndsIn: "L'offre se termine dans",
+    days: "jours",
+    hours: "heures",
+    minutes: "min",
+    seconds: "s",
+    orderNow: "Commander",
     errors: {
       generic: "La commande n'a pas pu être envoyée. Réessayez.",
       network: "Connexion impossible. Vérifiez votre réseau et réessayez : votre commande ne sera pas envoyée deux fois.",
@@ -143,6 +162,14 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     thanksCod: "ستدفع عند الاستلام.",
     reference: "رقم طلبك:",
     backToShop: "العودة إلى المتجر",
+    reviewsCount: "{n} تقييم",
+    ratingOutOf: "{n} من 5",
+    offerEndsIn: "ينتهي العرض خلال",
+    days: "يوم",
+    hours: "ساعة",
+    minutes: "دقيقة",
+    seconds: "ثانية",
+    orderNow: "اطلب الآن",
     errors: {
       generic: "تعذّر إرسال الطلب. حاول مرة أخرى.",
       network: "تعذّر الاتصال. تحقّق من الشبكة وحاول مرة أخرى: لن يُرسَل طلبك مرتين.",

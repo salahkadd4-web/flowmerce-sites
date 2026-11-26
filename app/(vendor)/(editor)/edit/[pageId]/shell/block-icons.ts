@@ -1,4 +1,4 @@
-import { ClipboardList, Image as ImageIcon, PanelBottom, PanelTop, ShoppingBag, Square, Type, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CircleHelp, ClipboardList, Image as ImageIcon, PanelBottom, PanelTop, Ruler, ShoppingBag, Square, Star, Timer, Type, type LucideIcon } from "lucide-react";
 import { isBlockType, type BlockType } from "@/blocks/schemas";
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
@@ -8,6 +8,11 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   OrderForm: ClipboardList,
   Image: ImageIcon,
   Footer: PanelBottom,
+  Features: BadgeCheck,
+  Reviews: Star,
+  Faq: CircleHelp,
+  Countdown: Timer,
+  SizeGuide: Ruler,
 };
 
 export function blockIcon(type: string): LucideIcon {

@@ -42,7 +42,11 @@ function walk(entry: string) {
 const { files, packages } = walk(path.join(ROOT, "blocks", "puck.config.ts"));
 
 // Seuls composants client permis dans les pages publiques : ceux faits pour l'acheteur.
-const BUYER_CLIENT_MODULES = [path.join("blocks", "order-form", "OrderForm.tsx")];
+const BUYER_CLIENT_MODULES = [
+  path.join("blocks", "order-form", "OrderForm.tsx"),
+  // Compte à rebours de l'offre limitée : quelques lignes, sans dépendance.
+  path.join("blocks", "countdown", "CountdownTimer.tsx"),
+];
 
 it("la configuration Puck partagée n'importe que les composants client destinés à l'acheteur", () => {
   const clientModules = files
