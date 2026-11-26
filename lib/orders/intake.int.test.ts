@@ -162,6 +162,13 @@ describe("refus", () => {
     expect(await createOrder(ctx(), body({ quantity }))).toMatchObject({ ok: false, status: 400, field: "quantity" });
   });
 
+  it("refuse une wilaya hors du référentiel sans erreur serveur", async () => {
+    for (const wilayaCode of [0, 70, 2_147_483_648]) {
+      const result = await createOrder(ctx(), body({ wilayaCode }));
+      expect(result).toEqual({ ok: false, status: 400, field: "wilayaCode", error: "Choisissez votre wilaya" });
+    }
+  });
+
   it("refuse le produit d'un autre vendeur", async () => {
     expect(await createOrder(ctx(), body({ productId: otherProductId, variantId: otherVariant }))).toMatchObject({ ok: false, status: 404 });
   });

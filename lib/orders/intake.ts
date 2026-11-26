@@ -31,7 +31,7 @@ export const orderInputSchema = z.object({
   quantity: z.number().int().min(1).max(MAX_QUANTITY),
   customerName: z.string().trim().min(2).max(80),
   phone: z.string().max(30),
-  wilayaCode: z.number().int(),
+  wilayaCode: z.number().int().min(1).max(69),
   commune: z.string().trim().min(1).max(100),
   address: z.string().trim().min(5).max(200),
   deliveryType: z.enum(["HOME", "OFFICE"]),

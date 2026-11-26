@@ -23,3 +23,9 @@ it("refuse un corps qui n'est pas du JSON (formulaire posté depuis ailleurs)", 
   expect(checkOrderRequest({ ...ok, contentType: "application/x-www-form-urlencoded" })).not.toBeNull();
   expect(checkOrderRequest({ ...ok, contentType: null })).not.toBeNull();
 });
+
+it("distingue le format refusé (415) de l'origine refusée (403)", () => {
+  expect(checkOrderRequest({ ...ok, contentType: "text/plain" })).toEqual({ status: 415, error: "Format de requête non pris en charge" });
+  expect(checkOrderRequest({ ...ok, origin: null })).toMatchObject({ status: 403 });
+  expect(checkOrderRequest({ ...ok, origin: "http://evil.localhost:3100" })).toMatchObject({ status: 403 });
+});

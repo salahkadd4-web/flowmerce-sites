@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     origin: request.headers.get("origin"),
     contentType: request.headers.get("content-type"),
   });
-  if (refused) return NextResponse.json({ error: refused }, { status: 403 });
+  if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
 
   // Lecture bornée : refus sur Content-Length, puis arrêt dès que la limite est dépassée.
   const read = await readLimitedText(request, MAX_BODY_BYTES);
