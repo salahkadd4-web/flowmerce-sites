@@ -83,3 +83,13 @@ describe("stepValue (flèches du clavier sur une poignée)", () => {
     expect(stepValue("sectionHeight", 20, -1)).toBe(0);
   });
 });
+
+describe("bouton étiré sur toute la largeur", () => {
+  it("stepValue d'un bouton étiré part de 100", () => {
+    expect(stepValue("buttonWidth", "auto", -1, { stretched: true })).toBe(90);
+    expect(stepValue("buttonWidth", "auto", 1, { stretched: true })).toBe("auto");
+    // Sans option, le comportement actuel ne change pas.
+    expect(stepValue("buttonWidth", "auto", 1)).toBe(50);
+    expect(stepValue("buttonWidth", "auto", -1)).toBe("auto");
+  });
+});

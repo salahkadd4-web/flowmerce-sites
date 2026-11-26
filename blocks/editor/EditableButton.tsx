@@ -82,7 +82,7 @@ export function EditableButton({ blockId, linkable = false, align = "stretch", c
     updateBlock(getPuck, blockId, (p) => withPath(withPath(p, "button.width", next.width, GROUP_DEFAULTS), "button.size", next.size, GROUP_DEFAULTS));
   };
   const describe = (next: { width: "auto" | number; size: ButtonStyle["size"] }) =>
-    `${next.width === "auto" ? "Largeur automatique" : `${next.width} %`} · ${SIZE_NAMES[next.size]}`;
+    `${next.width === "auto" ? (align === "stretch" ? "Toute la largeur" : "Largeur automatique") : `${next.width} %`} · ${SIZE_NAMES[next.size]}`;
 
   return (
     <div ref={box} data-button-box={blockId} className={`relative flex w-full flex-col ${ITEMS[align]}`}>
@@ -117,7 +117,7 @@ export function EditableButton({ blockId, linkable = false, align = "stretch", c
                     const index = Math.min(2, Math.max(0, sizes.indexOf(button.size) + direction));
                     save({ width: button.width ?? "auto", size: sizes[index] });
                   } else {
-                    save({ width: stepValue("buttonWidth", button.width ?? "auto", direction) as "auto" | number, size: button.size });
+                    save({ width: stepValue("buttonWidth", button.width ?? "auto", direction, { stretched: align === "stretch" }) as "auto" | number, size: button.size });
                   }
                 }}
               />

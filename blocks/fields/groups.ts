@@ -105,7 +105,7 @@ export function buttonField(): Field {
       width: {
         type: "select" as const,
         label: "Largeur du bouton",
-        options: [{ label: "Automatique (selon le texte)", value: "auto" }, ...STEPS.map((v) => ({ label: `${v} % du contenu`, value: v }))],
+        options: [{ label: "Automatique", value: "auto" }, ...STEPS.map((v) => ({ label: `${v} % du contenu`, value: v }))],
       },
     },
   };

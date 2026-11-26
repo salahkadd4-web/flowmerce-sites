@@ -98,14 +98,23 @@ export function resizeSection(
 
 type StepKind = "imageWidth" | "imageHeight" | "buttonWidth" | "sectionHeight";
 
-/** Un pas de clavier (flèches) sur une poignée. */
-export function stepValue(kind: StepKind, value: number | "auto" | null, direction: 1 | -1): number | "auto" | null {
+/**
+ * Un pas de clavier (flèches) sur une poignée. Un bouton « étiré » (fiche produit,
+ * formulaire) occupe déjà toute la largeur en automatique : il part de 100 %.
+ */
+export function stepValue(
+  kind: StepKind,
+  value: number | "auto" | null,
+  direction: 1 | -1,
+  options: { stretched?: boolean } = {},
+): number | "auto" | null {
   switch (kind) {
     case "imageWidth":
       return clamp((value as number) + 5 * direction, 30, 100);
     case "imageHeight":
       return clamp(((value as number | null) ?? 100) + 5 * direction, 30, 200);
     case "buttonWidth": {
+      if (value === "auto" && options.stretched) return direction === 1 ? "auto" : 90;
       if (value === "auto") return direction === 1 ? 50 : "auto";
       const next = (value as number) + 10 * direction;
       return next < 20 ? "auto" : Math.min(100, next);

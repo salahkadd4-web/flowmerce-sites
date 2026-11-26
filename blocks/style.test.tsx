@@ -159,3 +159,8 @@ describe("tailles proportionnelles (poignées)", () => {
     expect(frameStyle(50)).toEqual({ aspectRatio: "100 / 50", objectFit: "cover" });
   });
 });
+
+it("un bouton réglé en % garde son texte lisible", () => {
+  expect(buttonProps(buttonStyleSchema.parse({ width: 30 }), "light").style).toMatchObject({ width: "30%", minWidth: "min(100%, max-content)" });
+  expect(buttonProps(buttonStyleSchema.parse({}), "light").style?.minWidth).toBeUndefined();
+});

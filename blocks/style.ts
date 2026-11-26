@@ -185,7 +185,11 @@ export function buttonProps(button: ButtonStyle, tone: Tone): { className: strin
     colors = button.textColor === "auto" ? `${isDarkColor(button.color) ? "text-white" : "text-ink"} hover:opacity-90` : "hover:opacity-90";
   }
   if (button.textColor !== "auto") style.color = button.textColor;
-  if (button.width !== undefined && button.width !== "auto") style.width = `${button.width}%`;
+  if (button.width !== undefined && button.width !== "auto") {
+    style.width = `${button.width}%`;
+    // Jamais plus étroit que son texte (téléphone), sans dépasser la section.
+    style.minWidth = "min(100%, max-content)";
+  }
   const className = `${BUTTON_BASE} ${size} ${colors}`.replace(/\s+/g, " ").trim();
   return Object.keys(style).length > 0 ? { className, style } : { className };
 }
