@@ -6,7 +6,7 @@
 
 import { createUsePuck } from "@puckeditor/core";
 import Link from "next/link";
-import { ArrowLeft, Check, CloudOff, Eye, LayoutTemplate, Loader2, Monitor, PanelRight, Redo2, Send, Settings2, Smartphone, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, Eye, History, LayoutTemplate, Loader2, Monitor, PanelRight, Redo2, Send, Settings2, Smartphone, Undo2 } from "lucide-react";
 import { BTN_GHOST, BTN_PRIMARY, FOCUS } from "@/components/dashboard/ui";
 import type { AutosaveStatus } from "./autosave";
 
@@ -24,6 +24,7 @@ type Props = {
   onRetry: () => void;
   onOpenSettings: () => void;
   onOpenTemplates: () => void;
+  onOpenVersions: () => void;
   panelOpen: boolean;
   onTogglePanel: () => void;
   onPreview: () => void;
@@ -32,7 +33,8 @@ type Props = {
 
 const ICON_BUTTON = `inline-flex size-9 items-center justify-center rounded-control text-body transition-colors hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 ${FOCUS}`;
 
-export function TopBar({ site, status, publishing, published, device, onDevice, onRetry, onOpenSettings, onOpenTemplates, panelOpen, onTogglePanel, onPreview, onPublish }: Props) {
+export function TopBar({ site, status, publishing, published, device, onDevice, onRetry, onOpenSettings, onOpenTemplates,
+  onOpenVersions, panelOpen, onTogglePanel, onPreview, onPublish }: Props) {
   const back = usePuck((s) => s.history.back);
   const forward = usePuck((s) => s.history.forward);
   const hasPast = usePuck((s) => s.history.hasPast);
@@ -110,9 +112,14 @@ export function TopBar({ site, status, publishing, published, device, onDevice, 
           <LayoutTemplate size={15} aria-hidden />
           Modèles
         </button>
-        <button type="button" className={BTN_GHOST} onClick={onOpenSettings}>
+        {/* Sous 1440 px, ces deux boutons ne gardent que leur icône (nom lu et infobulle). */}
+        <button type="button" className={`${BTN_GHOST} whitespace-nowrap`} title="Versions publiées" onClick={onOpenVersions}>
+          <History size={15} aria-hidden />
+          <span className="max-[1439px]:sr-only">Versions</span>
+        </button>
+        <button type="button" className={`${BTN_GHOST} whitespace-nowrap`} title="Réglages de la page" onClick={onOpenSettings}>
           <Settings2 size={15} aria-hidden />
-          Réglages de la page
+          <span className="max-[1439px]:sr-only">Réglages de la page</span>
         </button>
         <button type="button" className={BTN_GHOST} disabled={publishing} onClick={onPreview}>
           <Eye size={15} aria-hidden />

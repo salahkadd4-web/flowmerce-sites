@@ -27,6 +27,7 @@ import { SectionOverlay } from "./shell/SectionOverlay";
 import { SectionsColumn } from "./shell/SectionsColumn";
 import { SettingsPanel } from "./shell/SettingsPanel";
 import { TemplatesDialog } from "./shell/TemplatesDialog";
+import { VersionsDialog } from "./shell/VersionsDialog";
 import { TopBar, type Device } from "./shell/TopBar";
 
 type Props = {
@@ -223,6 +224,7 @@ export function Editor({ pageId, site, initialData, products, shipping }: Props)
           }}
         >
           <EditorLayout
+            pageId={pageId}
             site={site}
             status={status}
             error={error}
@@ -250,6 +252,7 @@ export function Editor({ pageId, site, initialData, products, shipping }: Props)
 }
 
 type LayoutProps = {
+  pageId: string;
   site: Props["site"];
   status: AutosaveStatus;
   error: string;
@@ -272,6 +275,7 @@ type LayoutProps = {
 
 /** Cadre de l'éditeur, rendu dans Puck (accès à son état et à ses actions). */
 function EditorLayout({
+  pageId,
   site,
   status,
   error,
@@ -292,6 +296,7 @@ function EditorLayout({
   onTogglePanel,
 }: LayoutProps) {
   const getPuck = useGetPuck();
+  const [versionsOpen, setVersionsOpen] = useState(false);
   return (
     <div className="flex h-full flex-col">
       <TopBar
@@ -304,6 +309,7 @@ function EditorLayout({
         onRetry={onRetry}
         onOpenSettings={() => onSettings(true)}
         onOpenTemplates={() => onTemplates(true)}
+        onOpenVersions={() => setVersionsOpen(true)}
         panelOpen={panelOpen}
         onTogglePanel={onTogglePanel}
         onPreview={onPreview}
@@ -331,6 +337,7 @@ function EditorLayout({
       <PageSettingsDialog open={settingsOpen} onClose={() => onSettings(false)} />
       <AddSectionDialog open={addOpen} onClose={() => onAdd(false)} />
       <TemplatesDialog open={templatesOpen} siteName={site.name} onClose={() => onTemplates(false)} />
+      <VersionsDialog open={versionsOpen} pageId={pageId} onClose={() => setVersionsOpen(false)} />
     </div>
   );
 }
