@@ -9,7 +9,7 @@ import { env } from "@/lib/env";
 import { changeOrderStatus } from "@/lib/orders/manage";
 import { productsTag } from "@/lib/product-input";
 
-export type SetStatusResult = { ok: true } | { ok: false; error: string };
+export type SetStatusResult = { ok: true; warning?: string } | { ok: false; error: string };
 
 const STATUSES = new Set<string>(Object.values(OrderStatus));
 
@@ -34,5 +34,5 @@ export async function setOrderStatus(orderId: unknown, to: unknown, note: unknow
   // Confirmation, annulation après confirmation ou retour : le stock a bougé, la
   // landing affiche aussitôt la bonne disponibilité.
   if (result.stockMoved) updateTag(productsTag(result.tenantId));
-  return { ok: true };
+  return { ok: true, ...(result.warning ? { warning: result.warning } : {}) };
 }

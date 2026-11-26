@@ -155,6 +155,21 @@ describe("renommer une option", () => {
     );
   });
 
+  it("un renommage vers une valeur existante ne laisse pas de variante orpheline", async () => {
+    const created = await createProductForUser(A, COLORS);
+    if (!created.ok) throw new Error();
+    const bleu = (await variantsOf(created.productId)).get("Bleu")!.id;
+    await updateProductForUser(A, created.productId, {
+      ...COLORS,
+      optionAxes: [{ name: "Couleur", values: ["Bleu"] }],
+      stocks: { "Couleur=Bleu": 2 },
+      stocksLoaded: COLORS.stocks,
+      renames: [{ from: "Couleur", to: "Couleur", values: { Rouge: "Bleu" } }],
+    });
+    const variants = await prisma.variant.findMany({ where: { productId: created.productId } });
+    expect(variants.map((v) => v.id)).toEqual([bleu]);
+  });
+
   it("supprime la variante d'une valeur retirée", async () => {
     const created = await createProductForUser(A, COLORS);
     if (!created.ok) throw new Error();

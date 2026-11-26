@@ -17,13 +17,27 @@ export function StatusActions({ orderId, next }: { orderId: string; next: readon
   const router = useRouter();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
   const [pending, startTransition] = useTransition();
   const [target, setTarget] = useState<OrderStatus | null>(null);
 
-  if (next.length === 0) return <p className={HINT}>Statut définitif : plus aucun changement possible.</p>;
+  if (next.length === 0) {
+    return (
+      <div className="flex flex-col gap-2">
+        {/* Après une annulation, l'avertissement reste lisible une fois le statut devenu définitif. */}
+        {warning && (
+          <p role="status" className={HINT}>
+            {warning}
+          </p>
+        )}
+        <p className={HINT}>Statut définitif : plus aucun changement possible.</p>
+      </div>
+    );
+  }
 
   function change(to: OrderStatus) {
     setError("");
+    setWarning("");
     setTarget(to);
     startTransition(async () => {
       const result = await setOrderStatus(orderId, to, note.trim());
@@ -32,6 +46,7 @@ export function StatusActions({ orderId, next }: { orderId: string; next: readon
         return;
       }
       setNote("");
+      setWarning(result.warning ?? "");
       router.refresh();
     });
   }
@@ -54,6 +69,11 @@ export function StatusActions({ orderId, next }: { orderId: string; next: readon
         <Notice tone="danger" icon={AlertTriangle} title="Changement impossible">
           {error}
         </Notice>
+      )}
+      {warning && (
+        <p role="status" className={HINT}>
+          {warning}
+        </p>
       )}
       <div className="flex flex-wrap gap-2">
         {next.map((to) => (

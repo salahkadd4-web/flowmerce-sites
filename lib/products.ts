@@ -61,17 +61,22 @@ export async function updateProductForUser(userId: string, productId: string, in
   // (stock mis à jour, libellé renommé), créées ou supprimées. Les lignes de commande
   // gardent leur copie (variantId passe à null pour une variante supprimée).
   const wanted = new Map(buildVariants(data.optionAxes).map((options) => [variantKey(options), options]));
-  const current = new Map(
-    existing.variants.map((v) => {
-      const options = v.options as Record<string, string>;
-      return [variantKey(applyRenames(options, data.renames ?? [])), { ...v, loadedKey: variantKey(options) }];
-    }),
-  );
+  const current = new Map<string, (typeof existing.variants)[number] & { loadedKey: string }>();
+  for (const v of existing.variants) {
+    const options = v.options as Record<string, string>;
+    const loadedKey = variantKey(options);
+    const key = variantKey(applyRenames(options, data.renames ?? []));
+    // Renommée vers une valeur qui existe déjà : la variante non renommée l'emporte,
+    // l'autre est supprimée comme une valeur retirée.
+    if (current.has(key) && loadedKey !== key) continue;
+    current.set(key, { ...v, loadedKey });
+  }
+  const kept = new Set([...current].filter(([key]) => wanted.has(key)).map(([, v]) => v.id));
 
   const operations: Prisma.PrismaPromise<unknown>[] = [
     prisma.product.update({ where: { id: productId }, data: productData(data) }),
     prisma.variant.deleteMany({
-      where: { productId, id: { in: [...current].filter(([key]) => !wanted.has(key)).map(([, v]) => v.id) } },
+      where: { productId, id: { in: existing.variants.filter((v) => !kept.has(v.id)).map((v) => v.id) } },
     }),
     ...[...wanted].flatMap(([key, options]): Prisma.PrismaPromise<unknown>[] => {
       const stock = data.stocks[key] ?? 0;
