@@ -77,6 +77,8 @@ export function ResizableImageBox({ blockId, width, height = null, toolbar, chil
       {selected && (
         <ResizeHandles
           handles={HANDLES}
+          // Image sur toute la largeur (bord à bord) : poignées à l'intérieur, sinon hors de l'aperçu.
+          inset={shown.width >= 100}
           label="l'image"
           onPreview={(handle, dx, dy) => {
             if (dx === 0 && dy === 0 && !draft) start.current = measure();

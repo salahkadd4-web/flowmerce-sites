@@ -17,21 +17,23 @@ import { useBlockSetter, type BlockProps } from "./use-block";
 
 const usePuck = createUsePuck();
 
-export type ImageToolbarProps = { blockId: string; imageProp: string; altProp: string; roundedProp?: string; widthProp?: string };
+/** Sans imageProp (photo de la fiche produit, gérée dans Produits) : ni Remplacer ni Description. */
+export type ImageToolbarProps = { blockId: string; imageProp?: string; altProp?: string; roundedProp?: string; widthProp?: string };
 
 export function ImageToolbar({ blockId, imageProp, altProp, roundedProp, widthProp }: ImageToolbarProps) {
   const props = usePuck((s) => ((s.selectedItem?.props as BlockProps | undefined)?.id === blockId ? (s.selectedItem!.props as BlockProps) : null));
   const set = useBlockSetter(blockId);
   const bar = useRef<HTMLDivElement>(null);
-  const selected = props !== null;
+  // Rien à proposer : pas de barre vide (photo produit dans ses proportions naturelles).
+  const shown = props !== null && Boolean(imageProp || roundedProp || widthProp || props.imageHeight != null);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!shown) return;
     return registerOverlayPortal(bar.current, { disableDrag: true });
-  }, [selected]);
+  }, [shown]);
 
-  if (!props) return null;
-  const image = props[imageProp] as MediaValue | null | undefined;
+  if (!props || !shown) return null;
+  const image = imageProp ? (props[imageProp] as MediaValue | null | undefined) : null;
   return (
     <div
       ref={bar}
@@ -40,17 +42,21 @@ export function ImageToolbar({ blockId, imageProp, altProp, roundedProp, widthPr
       onClick={(e) => e.stopPropagation()}
       className="absolute start-2 bottom-2 z-30 flex items-center gap-0.5 rounded-control border border-line bg-white p-1 text-ink shadow-lg"
     >
-      <Popover label="Remplacer l'image" icon={ImageUp} text="Remplacer" width={300}>
-        <ImageUploader id={`remplacer-${blockId}`} value={image ? [image] : []} onChange={(images) => set(imageProp, images[0] ?? null)} max={1} />
-      </Popover>
-      <Popover label="Description de l'image" icon={Text} text="Description" width={300}>
-        <TextInput
-          label="Ce que montre l'image"
-          hint="Lue par les lecteurs d'écran, et affichée si l'image ne se charge pas."
-          value={String(props[altProp] ?? "")}
-          onCommit={(value) => set(altProp, value)}
-        />
-      </Popover>
+      {imageProp && (
+        <Popover label="Remplacer l'image" icon={ImageUp} text="Remplacer" width={300}>
+          <ImageUploader id={`remplacer-${blockId}`} value={image ? [image] : []} onChange={(images) => set(imageProp, images[0] ?? null)} max={1} />
+        </Popover>
+      )}
+      {altProp && (
+        <Popover label="Description de l'image" icon={Text} text="Description" width={300}>
+          <TextInput
+            label="Ce que montre l'image"
+            hint="Lue par les lecteurs d'écran, et affichée si l'image ne se charge pas."
+            value={String(props[altProp] ?? "")}
+            onCommit={(value) => set(altProp, value)}
+          />
+        </Popover>
+      )}
       {widthProp && (
         <Popover label="Largeur de l'image" icon={MoveHorizontal} text="Largeur">
           <SegmentedChoice

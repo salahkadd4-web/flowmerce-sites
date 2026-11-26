@@ -95,7 +95,8 @@ function withProductField(config: Config, products: { id: string; name: string }
 const RESIZABLE: Record<string, ImageToolbarSetup | undefined> = {
   Hero: { imageProp: "image", altProp: "imageAlt" },
   Image: { imageProp: "image", altProp: "alt", roundedProp: "rounded", widthProp: "width" },
-  Product: undefined,
+  // Photos du produit : gérées dans Produits ; la barre garde « Proportions ».
+  Product: {},
 };
 
 /** Donne aux blocs à image une boîte à poignée à la place de la boîte simple. */

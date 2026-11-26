@@ -104,3 +104,14 @@ describe("panneau des réglages : les réglages des poignées y ont leur champ",
     expect(values).toEqual(["auto", 20, 30, 40, 50, 60, 70, 80, 90, 100]);
   });
 });
+
+it("la photo de la fiche produit a sa barre d'image (Proportions), sans Remplacer ni Description", () => {
+  const component = buildEditorConfig([]).components.Product!;
+  const element = component.render({
+    ...component.defaultProps,
+    id: "b1",
+    puck: { isEditing: true, metadata: {} },
+  } as never) as ReactElement<{ renderImageBox: (box: { width: number; height: number | null; children: null }) => ReactElement<{ toolbar?: Record<string, unknown> }> }>;
+  const box = element.props.renderImageBox({ width: 100, height: 80, children: null });
+  expect(box.props.toolbar).toEqual({});
+});
