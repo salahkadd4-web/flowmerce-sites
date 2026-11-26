@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createOrder } from "@/lib/orders/intake";
-import { changeOrderStatus, findOwnedOrder, listOrdersForOwner } from "@/lib/orders/manage";
+import { changeOrderStatus, exportOrderBatches, findOwnedOrder, listOrdersForOwner } from "@/lib/orders/manage";
 import { prisma } from "@/lib/prisma";
 import { createProductForUser, updateProductForUser } from "@/lib/products";
 import { saveShippingForUser } from "@/lib/shipping";
@@ -221,5 +221,25 @@ describe("option renommée ou supprimée", () => {
     const bordeaux = await prisma.variant.findUniqueOrThrow({ where: { id: rouge } });
     expect(bordeaux.options).toEqual({ Couleur: "Bordeaux" });
     expect(bordeaux.stock).toBe(7);
+  });
+});
+
+describe("export CSV", () => {
+  it("exporte toutes les commandes sur plusieurs lots", async () => {
+    await prisma.variant.update({ where: { id: variantId }, data: { stock: 100 } });
+    const created = [];
+    for (let i = 0; i < 5; i++) created.push(await order(1));
+    const batches: string[][] = [];
+    for await (const batch of exportOrderBatches(A.id, {}, 2)) batches.push(batch.map((row) => row.reference));
+    expect(batches.map((b) => b.length)).toEqual([2, 2, 1]);
+    const expected = [...created].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (b.id < a.id ? -1 : 1)).map((o) => o.reference);
+    expect(batches.flat()).toEqual(expected);
+  });
+
+  it("n'exporte pas les commandes d'un autre vendeur", async () => {
+    await order(1);
+    const rows = [];
+    for await (const batch of exportOrderBatches(B.id, {}, 2)) rows.push(...batch);
+    expect(rows).toEqual([]);
   });
 });

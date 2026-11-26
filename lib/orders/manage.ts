@@ -79,15 +79,29 @@ export function findOwnedOrder(userId: string, orderId: string) {
   });
 }
 
-/** Lignes de l'export CSV (mêmes filtres que la liste, 5 000 commandes au plus). */
-export async function listOrdersForExport(userId: string, filters: OrderFilters): Promise<OrderCsvRow[]> {
-  const orders = await prisma.order.findMany({
-    where: where(userId, filters),
-    orderBy: { createdAt: "desc" },
-    take: 5000,
-    include: { site: { select: { name: true } }, items: true },
-  });
-  return orders.map((o) => ({
+/**
+ * Lignes de l'export CSV (mêmes filtres que la liste), par lots : toutes les
+ * commandes sont exportées sans être chargées d'un coup en mémoire.
+ */
+export async function* exportOrderBatches(userId: string, filters: OrderFilters, batchSize = 1000): AsyncGenerator<OrderCsvRow[]> {
+  let cursor: string | undefined;
+  for (;;) {
+    const orders = await prisma.order.findMany({
+      where: where(userId, filters),
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: batchSize,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      include: { site: { select: { name: true } }, items: true },
+    });
+    if (orders.length === 0) return;
+    yield orders.map(toCsvRow);
+    if (orders.length < batchSize) return;
+    cursor = orders[orders.length - 1].id;
+  }
+}
+
+function toCsvRow(o: Prisma.OrderGetPayload<{ include: { site: { select: { name: true } }; items: true } }>): OrderCsvRow {
+  return {
     createdAt: o.createdAt,
     reference: o.reference,
     siteName: o.site.name,
@@ -102,7 +116,7 @@ export async function listOrdersForExport(userId: string, filters: OrderFilters)
     shippingFee: o.shippingFee,
     total: o.total,
     status: o.status,
-  }));
+  };
 }
 
 /** « Chaussure cuir (Taille 40) × 2 » */

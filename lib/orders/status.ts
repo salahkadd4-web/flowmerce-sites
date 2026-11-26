@@ -87,11 +87,48 @@ function cell(value: string | number): string {
   return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+// Heure d'Algérie (UTC+1, sans changement d'heure), au format « 2026-11-26 15:04 ».
+const ALGIERS = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Algiers",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function algiersParts(date: Date): Record<string, string> {
+  return Object.fromEntries(ALGIERS.formatToParts(date).map((part) => [part.type, part.value]));
+}
+
+export function algiersDateTime(date: Date): string {
+  const p = algiersParts(date);
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+export function algiersDay(date: Date): string {
+  const p = algiersParts(date);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** Début du fichier pour Excel : BOM UTF-8 et ligne d'en-tête. */
+export const CSV_BOM_AND_HEADER = "\uFEFF" + HEADER.map(cell).join(";") + "\r\n";
+
+/** Lignes de commandes, chacune terminée par CRLF (séparateur « ; »). */
+export function csvLines(rows: OrderCsvRow[]): string {
+  return rows.map((r) => csvLine(r) + "\r\n").join("");
+}
+
 /** Export pour Excel (BOM UTF-8, séparateur « ; », fins de ligne CRLF). */
 export function ordersToCsv(rows: OrderCsvRow[]): string {
-  const lines = rows.map((r) =>
+  return (CSV_BOM_AND_HEADER + csvLines(rows)).replace(/\r\n$/, "");
+}
+
+function csvLine(r: OrderCsvRow): string {
+  return (
     [
-      r.createdAt.toISOString().slice(0, 16).replace("T", " "),
+      algiersDateTime(r.createdAt),
       r.reference,
       r.siteName,
       r.customerName,
@@ -108,7 +145,6 @@ export function ordersToCsv(rows: OrderCsvRow[]): string {
       ORDER_STATUS_LABELS[r.status],
     ]
       .map(cell)
-      .join(";"),
+      .join(";")
   );
-  return "﻿" + [HEADER.map(cell).join(";"), ...lines].join("\r\n");
 }

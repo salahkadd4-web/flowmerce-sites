@@ -1,4 +1,4 @@
-import { canTransition, ORDER_STATUS_LABELS, ordersToCsv, type OrderCsvRow } from "@/lib/orders/status";
+import { algiersDateTime, algiersDay, canTransition, ORDER_STATUS_LABELS, ordersToCsv, type OrderCsvRow } from "@/lib/orders/status";
 
 describe("transitions de statut", () => {
   it.each([
@@ -82,5 +82,13 @@ describe("export CSV", () => {
   it("met entre guillemets les cellules qui contiennent ; \" ou un saut de ligne", () => {
     const csv = ordersToCsv([{ ...row, address: 'Cité "les pins"; bloc 3\nétage 2' }]);
     expect(csv).toContain('"Cité ""les pins""; bloc 3\nétage 2"');
+  });
+});
+
+describe("heure d'Algérie", () => {
+  it("affiche la date et l'heure en UTC+1", () => {
+    expect(algiersDateTime(new Date("2026-11-26T23:30:00Z"))).toBe("2026-11-27 00:30");
+    expect(algiersDay(new Date("2026-11-26T23:30:00Z"))).toBe("2026-11-27");
+    expect(algiersDateTime(new Date("2026-06-01T08:05:00Z"))).toBe("2026-06-01 09:05");
   });
 });
