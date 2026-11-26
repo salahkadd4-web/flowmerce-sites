@@ -151,6 +151,20 @@ describe("Formulaire de commande", () => {
     expect(html).toMatch(/<option[^>]*disabled=""[^>]*value="41"|<option[^>]*value="41"[^>]*disabled=""/);
   });
 
+  it("deux formulaires sur une page ont des identifiants distincts", () => {
+    const html = renderToStaticMarkup(
+      <>
+        <OrderForm product={PRODUCT} shipping={SHIPPING} title="" submitLabel="Confirmer" />
+        <OrderForm product={PRODUCT} shipping={SHIPPING} title="" submitLabel="Confirmer" />
+      </>,
+    );
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(10);
+    expect(new Set(ids).size).toBe(ids.length);
+    // Chaque étiquette pointe vers un champ qui existe.
+    for (const [, target] of html.matchAll(/for="([^"]+)"/g)) expect(ids).toContain(target);
+  });
+
   it("cache un champ piège aux humains", () => {
     const html = renderToStaticMarkup(<OrderForm product={PRODUCT} shipping={SHIPPING} title="" submitLabel="Confirmer" />);
     expect(html).toMatch(/<input[^>]*name="website"[^>]*tabindex="-1"|<input[^>]*tabindex="-1"[^>]*name="website"/i);
@@ -170,9 +184,9 @@ describe("Formulaire de commande", () => {
     const html = renderToStaticMarkup(<OrderForm {...FORM_PROPS} />);
     expect(html).toMatch(/<button[^>]*aria-label="Diminuer la quantité"[^>]*disabled=""/);
     expect(html).not.toMatch(/<button[^>]*aria-label="Augmenter la quantité"[^>]*disabled=""/);
-    expect(html).toContain('<output id="commande-quantity" aria-live="polite"');
+    expect(html).toMatch(/<output id="commande-[^"]*-quantity" aria-live="polite"/);
     expect(html).toMatch(/<output[^>]*>1<\/output>/);
-    expect(html).not.toContain('<select id="commande-quantity"');
+    expect(html).not.toMatch(/<select id="commande-[^"]*-quantity"/);
   });
 
   it("en arabe : libellés et wilayas en arabe", () => {

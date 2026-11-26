@@ -5,7 +5,7 @@
 // Le total affiché est indicatif : le serveur recalcule tout (lib/orders/intake.ts).
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { renderButton as defaultButton, type RenderButton } from "@/blocks/button-box";
 import { BUYER_TEXT, type PageLang } from "@/blocks/i18n";
 import { formatDA } from "@/lib/money";
@@ -59,6 +59,8 @@ export function OrderForm({
   renderButton = defaultButton,
 }: Props) {
   const t = BUYER_TEXT[lang];
+  // Identifiants propres à ce formulaire : deux formulaires sur une page ne se mélangent pas.
+  const uid = "commande-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const router = useRouter();
   const [selection, setSelection] = useState<Record<string, string>>(() => firstAvailable(product));
   const [quantity, setQuantity] = useState(1);
@@ -169,10 +171,10 @@ export function OrderForm({
     }
   }
 
-  const describedBy = (field: Field) => (errors[field] ? `commande-${field}-error` : undefined);
+  const describedBy = (field: Field) => (errors[field] ? `${uid}-${field}-error` : undefined);
   const fieldError = (field: Field) =>
     errors[field] ? (
-      <p id={`commande-${field}-error`} role="alert" className={ERROR}>
+      <p id={`${uid}-${field}-error`} role="alert" className={ERROR}>
         {errors[field]}
       </p>
     ) : null;
@@ -198,13 +200,13 @@ export function OrderForm({
         </h2>
       )}
 
-      {product.optionAxes.map((axis) => (
+      {product.optionAxes.map((axis, axisIndex) => (
         <div key={axis.name}>
-          <label htmlFor={`commande-option-${axis.name}`} className={LABEL}>
+          <label htmlFor={`${uid}-option-${axisIndex}`} className={LABEL}>
             {axis.name}
           </label>
           <select
-            id={`commande-option-${axis.name}`}
+            id={`${uid}-option-${axisIndex}`}
             name={`option-${axis.name}`}
             value={selection[axis.name] ?? ""}
             disabled={sending}
@@ -225,8 +227,8 @@ export function OrderForm({
       ))}
       {fieldError("variantId")}
 
-      <div role="group" aria-labelledby="commande-quantity-label">
-        <span id="commande-quantity-label" className={LABEL}>
+      <div role="group" aria-labelledby={`${uid}-quantity-label`}>
+        <span id={`${uid}-quantity-label`} className={LABEL}>
           {t.quantity}
         </span>
         <div className="flex items-center gap-3" dir="ltr">
@@ -239,7 +241,7 @@ export function OrderForm({
           >
             <span aria-hidden="true">−</span>
           </button>
-          <output id="commande-quantity" aria-live="polite" className="min-w-10 text-center text-xl font-bold text-ink">
+          <output id={`${uid}-quantity`} aria-live="polite" className="min-w-10 text-center text-xl font-bold text-ink">
             {quantity}
           </output>
           <button
@@ -256,11 +258,11 @@ export function OrderForm({
       </div>
 
       <div>
-        <label htmlFor="commande-name" className={LABEL}>
+        <label htmlFor={`${uid}-name`} className={LABEL}>
           {t.fullName}
         </label>
         <input
-          id="commande-name"
+          id={`${uid}-name`}
           name="customerName"
           autoComplete="name"
           required
@@ -276,11 +278,11 @@ export function OrderForm({
       </div>
 
       <div>
-        <label htmlFor="commande-phone" className={LABEL}>
+        <label htmlFor={`${uid}-phone`} className={LABEL}>
           {t.phone}
         </label>
         <input
-          id="commande-phone"
+          id={`${uid}-phone`}
           name="phone"
           type="tel"
           inputMode="tel"
@@ -300,11 +302,11 @@ export function OrderForm({
       </div>
 
       <div>
-        <label htmlFor="commande-wilaya" className={LABEL}>
+        <label htmlFor={`${uid}-wilaya`} className={LABEL}>
           {t.wilaya}
         </label>
         <select
-          id="commande-wilaya"
+          id={`${uid}-wilaya`}
           name="wilayaCode"
           required
           disabled={sending}
@@ -325,11 +327,11 @@ export function OrderForm({
       </div>
 
       <div>
-        <label htmlFor="commande-commune" className={LABEL}>
+        <label htmlFor={`${uid}-commune`} className={LABEL}>
           {t.commune}
         </label>
         <select
-          id="commande-commune"
+          id={`${uid}-commune`}
           name="commune"
           required
           disabled={sending || wilayaCode === "" || communesState === "loading"}
@@ -353,11 +355,11 @@ export function OrderForm({
       </div>
 
       <div>
-        <label htmlFor="commande-address" className={LABEL}>
+        <label htmlFor={`${uid}-address`} className={LABEL}>
           {t.address}
         </label>
         <input
-          id="commande-address"
+          id={`${uid}-address`}
           name="address"
           autoComplete="street-address"
           required
