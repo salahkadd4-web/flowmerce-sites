@@ -28,7 +28,7 @@ export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[
       type: true,
       status: true,
       tenantId: true,
-      pages: { where: { slug: "" }, select: { id: true, draft: true }, take: 1 },
+      pages: { select: { id: true, slug: true, draft: true, published: true } },
       _count: { select: { shipping: true } },
     },
   });
@@ -40,7 +40,8 @@ export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[
       : (await prisma.product.findMany({ where: { tenantId: { in: tenantIds }, active: true }, select: { id: true } })).map((p) => p.id),
   );
   return sites.map(({ pages, _count, tenantId: _tenant, ...site }) => {
-    const home = pages[0] ?? null;
+    const home = pages.find((page) => page.slug === "") ?? null;
+    const draftPages = pages.filter((page) => page.slug !== "" && page.published === null).length;
     return {
       ...site,
       homePageId: home?.id ?? null,
@@ -52,6 +53,7 @@ export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[
         shippingCount: _count.shipping,
         status: site.status,
         siteType: site.type,
+        draftPages,
       }),
     };
   });

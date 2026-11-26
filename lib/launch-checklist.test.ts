@@ -45,8 +45,15 @@ it("un brouillon illisible ne fait pas planter la liste", () => {
 it("boutique : au moins un produit actif, pas de produit de la page ni de formulaire", () => {
   const store = { ...base, siteType: "STORE" as const, draft: { root: { props: {} }, content: [{ type: "Footer", props: { id: "pied", phone: "05" } }] } };
   const list = launchChecklist(store);
-  expect(list.items.map((item) => item.id)).toEqual(["catalog", "shipping", "phone", "published"]);
+  expect(list.items.map((item) => item.id)).toEqual(["catalog", "shipping", "phone", "published", "pages"]);
   expect(list.ready).toBe(true);
   const empty = launchChecklist({ ...store, activeProductIds: new Set() });
   expect(empty.items[0]).toMatchObject({ id: "catalog", done: false, href: "/produits/new" });
+});
+
+it("boutique : les autres pages du menu doivent être publiées", () => {
+  const store = { ...base, siteType: "STORE" as const, draftPages: 2 };
+  const list = launchChecklist(store);
+  expect(list.items.find((item) => item.id === "pages")).toMatchObject({ done: false, href: "/sites/s1/pages", label: "Publier les pages du site (2 en brouillon)" });
+  expect(launchChecklist({ ...store, draftPages: 0 }).items.find((item) => item.id === "pages")?.done).toBe(true);
 });

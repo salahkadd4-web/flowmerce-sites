@@ -3,7 +3,7 @@
 
 import type { SiteStatus } from "@prisma/client";
 
-export type ChecklistItem = { id: "product" | "catalog" | "form" | "shipping" | "phone" | "published"; label: string; done: boolean; href: string };
+export type ChecklistItem = { id: "product" | "catalog" | "pages" | "form" | "shipping" | "phone" | "published"; label: string; done: boolean; href: string };
 export type LaunchChecklist = { items: ChecklistItem[]; done: number; total: number; ready: boolean };
 
 type Block = { type?: unknown; props?: Record<string, unknown> };
@@ -27,6 +27,8 @@ export function launchChecklist(input: {
   status: SiteStatus;
   /** Boutique : un catalogue et un panier, au lieu du produit de la page et de son formulaire. */
   siteType?: "LANDING" | "STORE";
+  /** Pages autres que l'accueil encore en brouillon : leurs liens du menu ne mènent nulle part. */
+  draftPages?: number;
 }): LaunchChecklist {
   const blocks = blocksOf(input.draft);
   const productId = productIdOf(input.draft);
@@ -44,6 +46,16 @@ export function launchChecklist(input: {
     { id: "shipping", label: "Régler les prix de livraison", done: input.shippingCount > 0, href: `/sites/${input.siteId}/livraison` },
     { id: "phone", label: "Indiquer votre téléphone dans le pied de page", done: phone, href: editor },
     { id: "published", label: "Publier le site", done: input.status === "PUBLISHED", href: editor },
+    ...(store
+      ? [
+          {
+            id: "pages" as const,
+            label: (input.draftPages ?? 0) > 0 ? `Publier les pages du site (${input.draftPages} en brouillon)` : "Publier les pages du site",
+            done: (input.draftPages ?? 0) === 0,
+            href: `/sites/${input.siteId}/pages`,
+          },
+        ]
+      : []),
   ];
   const done = items.filter((item) => item.done).length;
   return { items, done, total: items.length, ready: done === items.length };
