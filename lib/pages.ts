@@ -72,3 +72,50 @@ export async function publishPageForUser(
   ]);
   return { ok: true, siteId: page.site.id, subdomain: page.site.subdomain };
 }
+
+// --- Versions publiées -------------------------------------------------------
+
+export type PageVersionCard = { id: string; publishedAt: Date; live: boolean; restorable: boolean };
+
+/** Publications listées dans la fenêtre « Versions » (les plus anciennes restent en base). */
+export const MAX_LISTED_VERSIONS = 30;
+
+/**
+ * Publications de la page, de la plus récente à la plus ancienne ; null si la page
+ * est absente ou d'un autre vendeur. La plus récente est celle en ligne. Une version
+ * devenue invalide (évolution des blocs) est listée sans pouvoir être restaurée.
+ */
+export async function listPageVersionsForUser(userId: string, pageId: string): Promise<PageVersionCard[] | null> {
+  const page = await prisma.page.findFirst({
+    where: { id: pageId, site: { tenant: { ownerUserId: userId } } },
+    select: { published: true, updatedAt: true },
+  });
+  if (!page) return null;
+
+  const versions = await prisma.pageVersion.findMany({
+    where: { pageId },
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    take: MAX_LISTED_VERSIONS,
+    select: { id: true, publishedAt: true, content: true },
+  });
+  const online = page.published !== null;
+  // Page publiée sans version enregistrée (données de départ) : sa version en ligne seule.
+  if (versions.length === 0) return online ? [{ id: "live", publishedAt: page.updatedAt, live: true, restorable: false }] : [];
+  return versions.map((version, index) => ({
+    id: version.id,
+    publishedAt: version.publishedAt,
+    live: online && index === 0,
+    restorable: validatePageContent(version.content).ok,
+  }));
+}
+
+/** Contenu d'une publication, revalidé ; null si absente, invalide, ou d'une page d'un autre vendeur. */
+export async function pageVersionForUser(userId: string, pageId: string, versionId: string): Promise<unknown | null> {
+  const version = await prisma.pageVersion.findFirst({
+    where: { id: versionId, pageId, page: { site: { tenant: { ownerUserId: userId } } } },
+    select: { content: true },
+  });
+  if (!version) return null;
+  const valid = validatePageContent(version.content);
+  return valid.ok ? valid.content : null;
+}

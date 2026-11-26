@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { assertDashboardHost } from "@/lib/dashboard-host";
 import { env } from "@/lib/env";
-import { publishPageForUser, saveDraftForUser } from "@/lib/pages";
+import { listPageVersionsForUser, pageVersionForUser, publishPageForUser, saveDraftForUser, type PageVersionCard } from "@/lib/pages";
 import { forgetUnknownHost, siteHostTag, sitePagesTag, siteTag } from "@/lib/tenant";
 import { aiTrainingConsentOf, setAiTrainingConsent } from "@/lib/ai-consent";
 import { customTemplateForUser, deleteCustomTemplate, listCustomTemplates, saveCustomTemplate } from "@/lib/custom-templates";
@@ -108,4 +108,25 @@ export async function setTemplateConsent(consent: unknown): Promise<{ ok: boolea
   if (!userId || typeof consent !== "boolean") return { ok: false };
   await setAiTrainingConsent(userId, consent);
   return { ok: true };
+}
+
+export type VersionCardData = Omit<PageVersionCard, "publishedAt"> & { publishedAt: string };
+
+/** Publications de la page, pour la fenêtre « Versions ». */
+export async function listVersions(pageId: unknown): Promise<{ ok: true; versions: VersionCardData[] } | { ok: false; error: string }> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, error: SESSION_EXPIRED };
+  if (typeof pageId !== "string") return { ok: false, error: "Page introuvable" };
+  const versions = await listPageVersionsForUser(userId, pageId);
+  if (!versions) return { ok: false, error: "Page introuvable" };
+  return { ok: true, versions: versions.map((v) => ({ ...v, publishedAt: v.publishedAt.toISOString() })) };
+}
+
+/** Contenu d'une publication, à remettre dans le brouillon (rien n'est publié). */
+export async function loadVersion(pageId: unknown, versionId: unknown): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, error: SESSION_EXPIRED };
+  if (typeof pageId !== "string" || typeof versionId !== "string") return { ok: false, error: "Version introuvable" };
+  const data = await pageVersionForUser(userId, pageId, versionId);
+  return data ? { ok: true, data } : { ok: false, error: "Version introuvable" };
 }
