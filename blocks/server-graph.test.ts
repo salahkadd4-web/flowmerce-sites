@@ -46,6 +46,8 @@ const BUYER_CLIENT_MODULES = [
   path.join("blocks", "order-form", "OrderForm.tsx"),
   // Compte à rebours de l'offre limitée : quelques lignes, sans dépendance.
   path.join("blocks", "countdown", "CountdownTimer.tsx"),
+  // Bouton « Commander » collé en bas du téléphone.
+  path.join("blocks", "root", "StickyOrderButton.tsx"),
 ];
 
 it("la configuration Puck partagée n'importe que les composants client destinés à l'acheteur", () => {

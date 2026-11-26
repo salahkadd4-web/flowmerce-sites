@@ -10,6 +10,7 @@ import { z } from "zod";
 import { isFontId, type FontId } from "@/blocks/fonts";
 import { isPageLang, type PageLang } from "@/blocks/i18n";
 import { BLOCK_FIELD_LABELS, BLOCK_LABELS, BLOCK_SCHEMAS, isBlockType } from "@/blocks/schemas";
+import { HEX_COLOR, isCorners, type Corners } from "@/blocks/theme";
 
 export type PageBlock = { type: string; props: Record<string, unknown> };
 export type PageRootProps = {
@@ -18,6 +19,11 @@ export type PageRootProps = {
   lang?: PageLang;
   headingFont?: FontId;
   bodyFont?: FontId;
+  /** Couleur principale du thème ; absente : thème par défaut. */
+  brandColor?: string;
+  corners?: Corners;
+  stickyOrder?: boolean;
+  stickyLabel?: string;
 };
 export type PageContent = { root: { props: PageRootProps }; content: PageBlock[] };
 
@@ -26,6 +32,8 @@ export const RESERVED_PAGE_SLUGS: readonly string[] = ["merci"];
 
 const isTitle = (value: unknown): value is string => typeof value === "string" && value.length <= 120;
 const isProductId = (value: unknown): value is string => typeof value === "string" && value.length <= 40;
+const isBrandColor = (value: unknown): value is string => typeof value === "string" && HEX_COLOR.test(value);
+const isStickyLabel = (value: unknown): value is string => typeof value === "string" && value.length <= 30;
 
 const RootSchema = z
   .object({ props: z.record(z.unknown()).default({}) })
@@ -48,6 +56,10 @@ function rootProps(props: Record<string, unknown>): PageRootProps {
     ...(isPageLang(props.lang) ? { lang: props.lang } : {}),
     ...(isFontId(props.headingFont) ? { headingFont: props.headingFont } : {}),
     ...(isFontId(props.bodyFont) ? { bodyFont: props.bodyFont } : {}),
+    ...(isBrandColor(props.brandColor) ? { brandColor: props.brandColor.toLowerCase() } : {}),
+    ...(isCorners(props.corners) ? { corners: props.corners } : {}),
+    ...(typeof props.stickyOrder === "boolean" ? { stickyOrder: props.stickyOrder } : {}),
+    ...(isStickyLabel(props.stickyLabel) && props.stickyLabel.trim() !== "" ? { stickyLabel: props.stickyLabel.trim() } : {}),
   };
 }
 
@@ -81,6 +93,11 @@ export function validatePageContent(
   for (const font of [headingFont, bodyFont]) {
     if (font !== undefined && !isFontId(font)) return { ok: false, error: "« Police » invalide" };
   }
+  const { brandColor, corners, stickyOrder, stickyLabel } = shape.data.root.props;
+  if (brandColor !== undefined && brandColor !== "auto" && !isBrandColor(brandColor)) return { ok: false, error: "« Couleur principale » invalide" };
+  if (corners !== undefined && !isCorners(corners)) return { ok: false, error: "« Forme des coins » invalide" };
+  if (stickyOrder !== undefined && typeof stickyOrder !== "boolean") return { ok: false, error: "« Bouton collé » invalide" };
+  if (stickyLabel !== undefined && !isStickyLabel(stickyLabel)) return { ok: false, error: "« Texte du bouton collé » : 30 caractères au plus" };
 
   const blocks: PageBlock[] = [];
   for (const raw of shape.data.content) {

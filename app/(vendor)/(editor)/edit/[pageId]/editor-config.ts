@@ -76,7 +76,9 @@ function withEditorFields(config: Config): Config {
       { ...component, fields: withEditorRenderers(component.fields as Fields | undefined, TEXT_STYLES[name]) },
     ]),
   ) as Config["components"];
-  return { ...config, components };
+  // Réglages de la page : la couleur principale a son sélecteur de couleur.
+  const root = config.root ? { ...config.root, fields: withEditorRenderers(config.root.fields as Fields | undefined) } : config.root;
+  return { ...config, components, root } as Config;
 }
 
 /**

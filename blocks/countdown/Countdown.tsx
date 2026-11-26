@@ -14,9 +14,9 @@ export { remaining } from "./remaining";
 type Props = Omit<CountdownProps, "id" | "typography" | "style"> &
   Partial<Pick<CountdownProps, "typography" | "style">> & { lang?: PageLang; editing?: boolean; /** Heure du rendu (ms). */ now: number };
 
-const DEFAULTS = { tone: "dark" as const, className: "bg-brand", padding: "py-10", width: "max-w-3xl" };
+const DEFAULTS = { tone: "dark" as const, className: "bg-deep", padding: "py-10", width: "max-w-3xl" };
 
-const BOX = { light: "bg-brand text-on-brand", dark: "bg-white/15 text-white" } as const;
+const BOX = { light: "bg-brand text-on-brand", dark: "bg-brand text-on-brand" } as const;
 
 export function Countdown({ title, text, endsAt, lang = "fr", editing = false, now, typography = DEFAULT_TYPOGRAPHY, style = DEFAULT_SECTION_STYLE }: Props) {
   const left = remaining(endsAt, now);

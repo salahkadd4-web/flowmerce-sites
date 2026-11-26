@@ -24,7 +24,7 @@ const ICONS: Record<FeatureIcon, LucideIcon> = {
 
 const GRID: Record<number, string> = { 1: "", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2", 5: "sm:grid-cols-3", 6: "sm:grid-cols-3" };
 
-const BADGE = { light: "bg-brand-soft text-brand", dark: "bg-white/10 text-white" } as const;
+const BADGE = { light: "bg-brand-soft text-brand-ink", dark: "bg-white/10 text-white" } as const;
 
 type Props = Omit<FeaturesProps, "id" | "typography" | "style"> & Partial<Pick<FeaturesProps, "typography" | "style">>;
 

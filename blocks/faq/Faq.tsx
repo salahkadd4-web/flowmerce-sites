@@ -36,7 +36,7 @@ export function Faq({ title, items, typography = DEFAULT_TYPOGRAPHY, style = DEF
                 style={titleColor.style}
               >
                 <span dir="auto">{item.question}</span>
-                <ChevronDown size={18} aria-hidden className="shrink-0 text-brand transition-transform group-open:rotate-180" />
+                <ChevronDown size={18} aria-hidden className="shrink-0 text-brand-ink transition-transform group-open:rotate-180" />
               </summary>
               <PlainText value={item.answer} className={`pb-4 leading-relaxed ${TEXT_SIZES[typography.textSize]} ${textColor.className}`} style={textColor.style} />
             </details>
