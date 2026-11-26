@@ -6,7 +6,7 @@ import { auth } from "@/lib/auth";
 import { assertDashboardHost } from "@/lib/dashboard-host";
 import { env } from "@/lib/env";
 import { publishPageForUser, saveDraftForUser } from "@/lib/pages";
-import { siteHostTag, sitePagesTag, siteTag } from "@/lib/tenant";
+import { forgetUnknownHost, siteHostTag, sitePagesTag, siteTag } from "@/lib/tenant";
 import { aiTrainingConsentOf, setAiTrainingConsent } from "@/lib/ai-consent";
 import { customTemplateForUser, deleteCustomTemplate, listCustomTemplates, saveCustomTemplate } from "@/lib/custom-templates";
 import { templateById, TEMPLATES } from "@/templates";
@@ -43,6 +43,7 @@ export async function publishPage(pageId: unknown, data: unknown): Promise<Edito
   updateTag(sitePagesTag(result.siteId));
   updateTag(siteTag(result.siteId));
   updateTag(siteHostTag(`${result.subdomain}.${env.SITES_ROOT_DOMAIN}`));
+  forgetUnknownHost(`${result.subdomain}.${env.SITES_ROOT_DOMAIN}`);
   return { ok: true };
 }
 
