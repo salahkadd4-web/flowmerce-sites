@@ -99,7 +99,18 @@ function withProductField(config: Config, products: { id: string; name: string }
     label: "Produit de la page",
     options: [{ label: "Aucun produit", value: "" }, ...products.map((p) => ({ label: p.name, value: p.id }))],
   } as Field;
-  return { ...config, root: { ...config.root, fields: { ...config.root?.fields, productId } } };
+  // Catalogue « Une sélection » : la même liste de produits.
+  const components = { ...config.components };
+  const catalogue = components.Catalogue as (typeof components)[string] & { fields?: Record<string, AnyField> };
+  const chosen = catalogue?.fields?.chosen;
+  if (catalogue && chosen?.type === "array") {
+    const options = [{ label: "Choisir un produit", value: "" }, ...products.map((p) => ({ label: p.name, value: p.id }))];
+    components.Catalogue = {
+      ...catalogue,
+      fields: { ...catalogue.fields, chosen: { ...chosen, arrayFields: { productId: { type: "select", label: "Produit", options } as AnyField } } },
+    } as (typeof components)[string];
+  }
+  return { ...config, components, root: { ...config.root, fields: { ...config.root?.fields, productId } } };
 }
 
 /** Blocs dont l'image se règle à la poignée, et la barre de l'image (absente pour la fiche

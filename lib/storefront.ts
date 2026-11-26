@@ -6,13 +6,18 @@
 
 import { unstable_cache } from "next/cache";
 import type { PageLang } from "@/blocks/i18n";
+import { MAX_CATALOG_ITEMS, toCatalogItem, type CatalogItem } from "@/lib/catalog";
 import { productsTag, toPublicProduct, type PublicProduct } from "@/lib/product-input";
 import { prisma } from "@/lib/prisma";
 import { shippingOptions, shippingTag, type ShippingOption } from "@/lib/shipping";
 import { siteTag } from "@/lib/tenant";
 
+export { MAX_CATALOG_ITEMS, toCatalogItem, type CatalogItem } from "@/lib/catalog";
+
 export type StorefrontMetadata = {
   products: Record<string, PublicProduct>;
+  /** Produits actifs du vendeur, pour le bloc Catalogue (seulement si la page en a un). */
+  catalog?: CatalogItem[];
   shipping: ShippingOption[];
   /** Produit choisi dans les réglages de la page, lu par les blocs. */
   pageProductId?: string;
@@ -24,8 +29,9 @@ export type StorefrontMetadata = {
 export async function loadStorefront(
   site: { id: string; tenantId: string },
   productId: string | undefined,
+  options: { catalog?: boolean } = {},
 ): Promise<StorefrontMetadata> {
-  const [product, shipping] = await Promise.all([
+  const [product, shipping, catalog] = await Promise.all([
     productId
       ? prisma.product.findFirst({
           where: { id: productId, tenantId: site.tenantId, active: true },
@@ -33,16 +39,26 @@ export async function loadStorefront(
         })
       : null,
     shippingOptions(site.id),
+    options.catalog
+      ? prisma.product.findMany({
+          where: { tenantId: site.tenantId, active: true },
+          orderBy: { createdAt: "desc" },
+          take: MAX_CATALOG_ITEMS,
+          include: { variants: { orderBy: { id: "asc" } } },
+        })
+      : null,
   ]);
   return {
     products: product ? { [product.id]: toPublicProduct(product) } : {},
+    ...(catalog ? { catalog: catalog.map((p) => toCatalogItem(toPublicProduct(p))) } : {}),
     shipping,
     ...(product ? { pageProductId: product.id } : {}),
   };
 }
 
-export function getStorefront(site: { id: string; tenantId: string }, productId: string | undefined) {
-  return unstable_cache(() => loadStorefront(site, productId), ["storefront", site.id, productId ?? ""], {
+export function getStorefront(site: { id: string; tenantId: string }, productId: string | undefined, options: { catalog?: boolean } = {}) {
+  const catalog = options.catalog === true;
+  return unstable_cache(() => loadStorefront(site, productId, { catalog }), ["storefront", site.id, productId ?? "", catalog ? "catalog" : ""], {
     tags: [productsTag(site.tenantId), shippingTag(site.id), siteTag(site.id)],
     revalidate: 300,
   })();

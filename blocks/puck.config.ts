@@ -11,6 +11,7 @@ import { productConfig } from "@/blocks/product/config";
 import { rootConfig } from "@/blocks/root/config";
 import { textConfig } from "@/blocks/text/config";
 import { countdownConfig } from "@/blocks/countdown/config";
+import { catalogueConfig } from "@/blocks/catalogue/config";
 import { faqConfig } from "@/blocks/faq/config";
 import { headerConfig } from "@/blocks/header/config";
 import { featuresConfig } from "@/blocks/features/config";
@@ -22,6 +23,7 @@ export const puckConfig: Config = {
     Header: headerConfig,
     Hero: heroConfig,
     Product: productConfig,
+    Catalogue: catalogueConfig,
     Text: textConfig,
     OrderForm: orderFormConfig,
     Image: imageConfig,

@@ -38,7 +38,8 @@ export default async function SitePage({ params }: Props) {
 
   // Produit de la page et frais du site, relus à chaque rendu (en cache, invalidés
   // quand le vendeur les modifie) : passés aux blocs par la metadata de Puck.
-  const storefront = await getStorefront(data.site, data.page.content.root.props.productId);
+  const catalog = data.page.content.content.some((block) => block.type === "Catalogue");
+  const storefront = await getStorefront(data.site, data.page.content.root.props.productId, { catalog });
 
   // Rendu serveur de Puck : aucun code de l'éditeur n'est envoyé à l'acheteur.
   // Le contenu a déjà été filtré bloc par bloc par parsePageContent.

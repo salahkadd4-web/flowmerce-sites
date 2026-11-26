@@ -57,3 +57,13 @@ it("sans produit de la page, seulement les frais", async () => {
   expect(data.products).toEqual({});
   expect(data.shipping).toHaveLength(1);
 });
+
+it("catalogue : seulement sur demande, les produits actifs du vendeur, jamais ceux d'un autre", async () => {
+  expect((await loadStorefront(site, undefined)).catalog).toBeUndefined();
+  const data = await loadStorefront(site, undefined, { catalog: true });
+  const ids = data.catalog?.map((item) => item.id) ?? [];
+  expect(ids).toContain(mine);
+  expect(ids).not.toContain(inactive);
+  expect(ids).not.toContain(foreign);
+  expect(data.catalog?.find((item) => item.id === mine)).toMatchObject({ price: 1000, inStock: true, image: null });
+});

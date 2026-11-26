@@ -15,6 +15,7 @@ import { dictionaryFr } from "@/blocks/dictionary.fr";
 import { isPageLang, type PageLang } from "@/blocks/i18n";
 import type { PublicProduct } from "@/lib/product-input";
 import type { ShippingOption } from "@/lib/shipping";
+import { MAX_CATALOG_ITEMS, toCatalogItem } from "@/lib/catalog";
 import type { StorefrontMetadata } from "@/lib/storefront";
 import type { LinkSuggestion } from "@/blocks/fields/LinkField";
 import { buildEditorConfig } from "./editor-config";
@@ -97,6 +98,8 @@ export function Editor({ pageId, site, initialData, products, shipping, links = 
   const metadata = useMemo<StorefrontMetadata>(
     () => ({
       products: Object.fromEntries(products.map((p) => [p.id, p])),
+      // Catalogue : les produits actifs, comme sur le site (lib/storefront.ts).
+      catalog: products.slice(0, MAX_CATALOG_ITEMS).map(toCatalogItem),
       shipping,
       ...(pageProductId ? { pageProductId } : {}),
       lang,
