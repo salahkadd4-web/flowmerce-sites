@@ -12,7 +12,8 @@ import { prisma } from "@/lib/prisma";
 import { frenchErrorMap } from "@/lib/zod-fr";
 import { validateSubdomain } from "@/lib/subdomain";
 import { customTemplateForUser } from "@/lib/custom-templates";
-import { pageFromData, templateById } from "@/templates";
+import { isPageLang, type PageLang } from "@/blocks/i18n";
+import { pageFromData, templateById, templateData } from "@/templates";
 
 export type CreateSiteField = "name" | "subdomain" | "phone" | "template" | "productName" | "price" | "comparePrice" | "stock" | "shippingHome" | "shippingOffice";
 
@@ -80,6 +81,8 @@ export async function createSiteForUser(
     subdomain: string;
     templateId?: string;
     aiTrainingConsent?: boolean;
+    /** Langue du site et de sa page (fr par défaut) : le modèle est pris dans cette langue. */
+    locale?: PageLang;
     /** Assistant : téléphone de la boutique, mis dans le pied de page. */
     phone?: string;
     /** Assistant : produit de la page, créé avec le site (null : plus tard). */
@@ -95,7 +98,9 @@ export async function createSiteForUser(
   // Le modèle arrive du formulaire : seul un modèle du registre est accepté.
   // Un modèle personnel (« perso:<id> ») n'est accepté que s'il appartient au vendeur.
   const templateId = input.templateId ?? "landing-fr";
-  const source = templateId.startsWith("perso:") ? await customTemplateForUser(user.id, templateId.slice(6)) : (templateById(templateId)?.data ?? null);
+  const locale: PageLang = isPageLang(input.locale) ? input.locale : "fr";
+  const builtIn = templateById(templateId);
+  const source = templateId.startsWith("perso:") ? await customTemplateForUser(user.id, templateId.slice(6)) : builtIn ? templateData(builtIn, locale) : null;
   if (!source) return { ok: false, field: "template", error: "Choisissez un modèle" };
 
   const subdomain = input.subdomain.trim();
@@ -131,7 +136,7 @@ export async function createSiteForUser(
       });
 
       const site = await tx.site.create({
-        data: { tenantId: tenant.id, type: "LANDING", name, subdomain, theme: {}, locale: "fr" },
+        data: { tenantId: tenant.id, type: "LANDING", name, subdomain, theme: {}, locale },
       });
 
       const draft = pageFromData(source, name) as { root?: { props?: Record<string, unknown> }; content?: { type: string; props: Record<string, unknown> }[] };

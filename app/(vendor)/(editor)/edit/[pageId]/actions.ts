@@ -9,7 +9,8 @@ import { listPageVersionsForUser, pageVersionForUser, publishPageForUser, saveDr
 import { forgetUnknownHost, siteHostTag, sitePagesTag, siteTag } from "@/lib/tenant";
 import { aiTrainingConsentOf, setAiTrainingConsent } from "@/lib/ai-consent";
 import { customTemplateForUser, deleteCustomTemplate, listCustomTemplates, saveCustomTemplate } from "@/lib/custom-templates";
-import { templateById, TEMPLATES } from "@/templates";
+import { templateById, TEMPLATES, templateData } from "@/templates";
+import { isPageLang } from "@/blocks/i18n";
 
 export type EditorActionResult = { ok: true } | { ok: false; error: string };
 
@@ -82,11 +83,13 @@ export async function listTemplates(): Promise<{ ok: true; state: TemplatesState
 }
 
 /** Contenu d'un modèle (Flowmerce, ou du vendeur lui-même), à appliquer à la page. */
-export async function loadTemplate(ref: unknown): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
+export async function loadTemplate(ref: unknown, lang?: unknown): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, error: SESSION_EXPIRED };
   if (typeof ref !== "string") return { ok: false, error: "Modèle introuvable" };
-  const data = ref.startsWith("perso:") ? await customTemplateForUser(userId, ref.slice(6)) : (templateById(ref)?.data ?? null);
+  // Modèle Flowmerce : dans la langue de la page (sa version arabe pour une page en arabe).
+  const builtIn = ref.startsWith("perso:") ? undefined : templateById(ref);
+  const data = ref.startsWith("perso:") ? await customTemplateForUser(userId, ref.slice(6)) : builtIn ? templateData(builtIn, isPageLang(lang) ? lang : "fr") : null;
   return data ? { ok: true, data } : { ok: false, error: "Modèle introuvable" };
 }
 

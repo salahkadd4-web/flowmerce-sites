@@ -143,12 +143,12 @@ export function ProductBlock({
         </h2>
         <p className="flex flex-wrap items-baseline gap-3">
           <span className={`text-3xl font-extrabold ${titleColor.className}`} style={titleColor.style}>
-            {formatDA(product.price)}
+            {formatDA(product.price, lang)}
           </span>
-          {product.comparePrice && <s className={`text-lg ${TEXT_AUTO[tone].text}`}>{formatDA(product.comparePrice)}</s>}
+          {product.comparePrice && <s className={`text-lg ${TEXT_AUTO[tone].text}`}>{formatDA(product.comparePrice, lang)}</s>}
           {saving > 0 && (
             <span className="rounded-full bg-green-50 px-3 py-1 text-[13px] font-semibold text-green-800">
-              {fill(t.save, { amount: formatDA(saving) })}
+              {fill(t.save, { amount: formatDA(saving, lang) })}
             </span>
           )}
         </p>

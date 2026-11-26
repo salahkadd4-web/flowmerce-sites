@@ -29,7 +29,7 @@ export const featuresConfig: ComponentConfig<Props> = {
   defaultProps: {
     title: "Pourquoi commander chez nous",
     items: [
-      { icon: "truck", title: "Livraison 58 wilayas", text: "À domicile ou au bureau de livraison le plus proche." },
+      { icon: "truck", title: "Livraison 69 wilayas", text: "À domicile ou au bureau de livraison le plus proche." },
       { icon: "banknote", title: "Paiement à la livraison", text: "Vous payez en espèces, une fois le colis reçu." },
       { icon: "rotate", title: "Échange facile", text: "Taille ou couleur à changer ? Nous organisons l'échange." },
     ],

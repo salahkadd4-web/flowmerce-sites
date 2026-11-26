@@ -16,6 +16,8 @@ export type BuyerText = {
   increase: string;
   fullName: string;
   phone: string;
+  /** Libellé caché de l'email du pied de page. */
+  email: string;
   phonePlaceholder: string;
   wilaya: string;
   chooseWilaya: string;
@@ -79,6 +81,7 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     increase: "Augmenter la quantité",
     fullName: "Nom complet",
     phone: "Téléphone",
+    email: "Email",
     phonePlaceholder: "05 55 12 34 56",
     wilaya: "Wilaya",
     chooseWilaya: "Choisissez votre wilaya",
@@ -134,6 +137,7 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     increase: "زيادة الكمية",
     fullName: "الاسم الكامل",
     phone: "رقم الهاتف",
+    email: "البريد الإلكتروني",
     phonePlaceholder: "05 55 12 34 56",
     wilaya: "الولاية",
     chooseWilaya: "اختر ولايتك",

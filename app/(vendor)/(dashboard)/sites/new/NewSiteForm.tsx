@@ -25,6 +25,11 @@ type Props = { rootDomain: string; protocol: "http" | "https"; port?: string; te
 
 type Mode = "now" | "later";
 
+const LOCALES = [
+  { value: "fr", label: "Français" },
+  { value: "ar", label: "العربية" },
+] as const;
+
 const NUMBER = { inputMode: "numeric" as const, autoComplete: "off", pattern: "[0-9 ]*" };
 
 export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingConsent }: Props) {
@@ -35,6 +40,7 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
   const [subdomain, setSubdomain] = useState("");
   // Le sous-domaine suit le nom tant que le vendeur ne l'a pas modifié lui-même.
   const [subdomainEdited, setSubdomainEdited] = useState(false);
+  const [locale, setLocale] = useState<"fr" | "ar">("fr");
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const [productMode, setProductMode] = useState<Mode>("now");
   const [photo, setPhoto] = useState<MediaValue[]>([]);
@@ -127,6 +133,25 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
           </p>
           <FieldError id="site-subdomain-error" message={errorOf("subdomain")} />
         </div>
+        <fieldset className="m-0 border-0 p-0" aria-describedby="site-locale-hint">
+          <legend className={LABEL}>Langue du site</legend>
+          <div className="flex flex-wrap gap-2">
+            {LOCALES.map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-center gap-2 rounded-control border px-3 py-2 text-[14px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${
+                  locale === option.value ? "border-brand bg-brand-soft text-brand-ink" : "border-line text-ink"
+                }`}
+              >
+                <input type="radio" name="locale" value={option.value} checked={locale === option.value} disabled={pending} onChange={() => setLocale(option.value)} className="accent-brand" />
+                <span lang={option.value}>{option.label}</span>
+              </label>
+            ))}
+          </div>
+          <p id="site-locale-hint" className={HINT}>
+            Les textes du modèle et tout ce que voit l&apos;acheteur seront dans cette langue. Votre espace vendeur reste en français.
+          </p>
+        </fieldset>
         <div>
           <label htmlFor="site-phone" className={LABEL}>
             Téléphone de la boutique

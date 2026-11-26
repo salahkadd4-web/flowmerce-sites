@@ -32,6 +32,15 @@ describe("réglages par défaut", () => {
   });
 });
 
+describe("pied de page en arabe", () => {
+  it("les libellés cachés du téléphone et de l'email sont en arabe", () => {
+    const html = renderToStaticMarkup(<Footer {...footerConfig.defaultProps!} phone="0555 12 34 56" email="a@b.dz" lang="ar" />);
+    expect(html).not.toContain("Téléphone");
+    expect(html).not.toContain("Email :");
+    expect(html).toContain(BUYER_TEXT.ar.phone);
+  });
+});
+
 describe("Hero", () => {
   it("n'affiche pas un bouton au lien javascript:", () => {
     const html = renderToStaticMarkup(

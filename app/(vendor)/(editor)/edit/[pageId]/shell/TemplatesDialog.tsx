@@ -47,7 +47,8 @@ export function TemplatesDialog({ open, siteName, onClose }: Props) {
   const apply = async (card: TemplateCardData) => {
     setBusy(true);
     setError("");
-    const result = await loadTemplate(card.ref).catch(() => ({ ok: false as const, error: "Le serveur ne répond pas. Réessayez." }));
+    const lang = (getPuck().appState.data.root?.props as { lang?: unknown } | undefined)?.lang;
+    const result = await loadTemplate(card.ref, lang).catch(() => ({ ok: false as const, error: "Le serveur ne répond pas. Réessayez." }));
     setBusy(false);
     if (!result.ok) {
       setError(result.error);

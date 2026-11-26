@@ -392,7 +392,7 @@ export function OrderForm({
                     className="size-4 accent-brand"
                   />
                   <span className="flex-1">{type === "HOME" ? t.home : t.office}</span>
-                  <span className="font-semibold">{formatDA(type === "HOME" ? rate.home : rate.office!)}</span>
+                  <span className="font-semibold">{formatDA(type === "HOME" ? rate.home : rate.office!, lang)}</span>
                 </label>
               ))}
           </div>
@@ -400,8 +400,10 @@ export function OrderForm({
         </fieldset>
       )}
 
-      {/* Champ piège : invisible et inaccessible aux humains, rempli par les robots. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      {/* Champ piège : invisible et inaccessible aux humains, rempli par les robots. Masqué
+          sur place (1 px, rogné) et non rejeté hors de l'écran : en arabe (droite à gauche),
+          un élément poussé à gauche rendrait la page défilable de côté. */}
+      <div aria-hidden="true" className="pointer-events-none absolute size-px overflow-hidden opacity-0 [clip-path:inset(50%)]">
         <label>
           Site web
           <input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
@@ -413,15 +415,15 @@ export function OrderForm({
           <dt className="text-body">
             {product.name} × {quantity}
           </dt>
-          <dd className="font-semibold text-ink">{formatDA(subtotal)}</dd>
+          <dd className="font-semibold text-ink">{formatDA(subtotal, lang)}</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-body">{t.shipping}</dt>
-          <dd className="font-semibold text-ink">{rate ? formatDA(shippingFee) : "—"}</dd>
+          <dd className="font-semibold text-ink">{rate ? formatDA(shippingFee, lang) : "—"}</dd>
         </div>
         <div className="mt-1 flex justify-between gap-4 border-t border-line pt-2 text-lg">
           <dt className="font-bold text-ink">{t.total}</dt>
-          <dd className="font-extrabold text-ink">{formatDA(total)}</dd>
+          <dd className="font-extrabold text-ink">{formatDA(total, lang)}</dd>
         </div>
         <p className="mt-1 text-[13px] text-body">{t.cod}</p>
       </dl>

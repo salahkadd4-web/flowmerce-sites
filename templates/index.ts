@@ -10,6 +10,8 @@ import landingFr from "./landing-fr.json";
 import maison from "./maison.json";
 import mode from "./mode.json";
 import montres from "./montres.json";
+import type { PageLang } from "@/blocks/i18n";
+import { ARABIC, arabicVersion } from "./arabic";
 
 export type TemplateInfo = {
   id: string;
@@ -81,8 +83,14 @@ export function templateById(id: string): TemplateInfo | undefined {
  * Page d'un nouveau site à partir d'un modèle : le pied de page porte le nom du
  * site plutôt que la marque d'exemple du modèle. Le modèle lui-même n'est pas modifié.
  */
-export function pageFromTemplate(template: TemplateInfo, siteName: string): unknown {
-  return pageFromData(template.data, siteName);
+export function pageFromTemplate(template: TemplateInfo, siteName: string, lang: PageLang = "fr"): unknown {
+  return pageFromData(templateData(template, lang), siteName);
+}
+
+/** Contenu du modèle dans la langue voulue : la version arabe, ou le modèle tel quel. */
+export function templateData(template: TemplateInfo, lang: PageLang): unknown {
+  const arabic = lang === "ar" ? ARABIC[template.id] : undefined;
+  return arabic ? arabicVersion(template.data, arabic) : template.data;
 }
 
 /** Même chose à partir d'un contenu de page (modèle personnel du vendeur). */

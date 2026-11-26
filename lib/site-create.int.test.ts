@@ -177,3 +177,22 @@ describe("assistant : téléphone de la boutique", () => {
     expect(await createSiteForUser(USER, { name: "Tel", subdomain: "tel2", phone: "appelez-moi" })).toMatchObject({ ok: false, field: "phone" });
   });
 });
+
+describe("assistant : site en arabe", () => {
+  it("le site et sa page sont en arabe, textes du modèle compris", async () => {
+    const result = await createSiteForUser(USER, { name: "متجر أمينة", subdomain: "amina-ar", templateId: "mode", locale: "ar" });
+    if (!result.ok) throw new Error(result.error);
+    expect(await prisma.site.findUniqueOrThrow({ where: { id: result.siteId } })).toMatchObject({ locale: "ar" });
+    const page = await prisma.page.findUniqueOrThrow({ where: { id: result.pageId } });
+    const draft = page.draft as { root: { props: { lang: string } }; content: { type: string; props: { title?: string; shopName?: string } }[] };
+    expect(draft.root.props.lang).toBe("ar");
+    expect(draft.content[0].props.title).toBe("الأناقة في كل يوم");
+    expect(draft.content.find((b) => b.type === "Footer")?.props.shopName).toBe("متجر أمينة");
+  });
+
+  it("une langue inconnue est ramenée au français", async () => {
+    const result = await createSiteForUser(USER, { name: "Fr", subdomain: "fr-par-defaut", locale: "en" as never });
+    if (!result.ok) throw new Error(result.error);
+    expect(await prisma.site.findUniqueOrThrow({ where: { id: result.siteId } })).toMatchObject({ locale: "fr" });
+  });
+});

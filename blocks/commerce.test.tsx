@@ -94,7 +94,7 @@ describe("Fiche produit — galerie et réglages", () => {
 
   it("en arabe : textes de l'acheteur traduits", () => {
     const html = renderToStaticMarkup(<ProductBlock {...productDefaults} blockId="p" lang="ar" product={PRODUCT} />);
-    expect(text(html)).toContain(text(fill(BUYER_TEXT.ar.save, { amount: formatDA(500) })));
+    expect(text(html)).toContain(text(fill(BUYER_TEXT.ar.save, { amount: formatDA(500, "ar") })));
     expect(text(html)).not.toContain("Économisez");
   });
 
@@ -168,6 +168,11 @@ describe("Formulaire de commande", () => {
   it("cache un champ piège aux humains", () => {
     const html = renderToStaticMarkup(<OrderForm product={PRODUCT} shipping={SHIPPING} title="" submitLabel="Confirmer" />);
     expect(html).toMatch(/<input[^>]*name="website"[^>]*tabindex="-1"|<input[^>]*tabindex="-1"[^>]*name="website"/i);
+  });
+
+  it("le champ piège n'est pas rejeté hors de l'écran : en arabe, la page défilerait de côté", () => {
+    const html = renderToStaticMarkup(<OrderForm product={PRODUCT} shipping={SHIPPING} title="" submitLabel="Confirmer" />);
+    expect(html).not.toMatch(/-left-\[|-start-\[|-right-\[/);
   });
 
   const FORM_PROPS = {

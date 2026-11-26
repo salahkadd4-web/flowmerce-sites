@@ -66,12 +66,12 @@ describe("Avantages", () => {
       <Features
         {...featuresConfig.defaultProps!}
         items={[
-          { icon: "truck", title: "Livraison 58 wilayas", text: "" },
+          { icon: "truck", title: "Livraison 69 wilayas", text: "" },
           { icon: "shield", title: "", text: "" },
         ]}
       />,
     );
-    expect(html).toContain("Livraison 58 wilayas");
+    expect(html).toContain("Livraison 69 wilayas");
     expect(html.match(/<li/g)).toHaveLength(1);
     expect(html).toContain("<svg");
   });

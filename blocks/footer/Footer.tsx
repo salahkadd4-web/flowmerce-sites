@@ -87,7 +87,7 @@ export function Footer(props: Props) {
               <li>
                 <a href={tel} className={link}>
                   <Phone size={ICON_SIZE} aria-hidden className="shrink-0" />
-                  <span className="sr-only">Téléphone : </span>
+                  <span className="sr-only">{BUYER_TEXT[lang].phone} : </span>
                   {phone}
                 </a>
               </li>
@@ -96,7 +96,7 @@ export function Footer(props: Props) {
               <li>
                 <a href={mail} className={link}>
                   <Mail size={ICON_SIZE} aria-hidden className="shrink-0" />
-                  <span className="sr-only">Email : </span>
+                  <span className="sr-only">{BUYER_TEXT[lang].email} : </span>
                   {email}
                 </a>
               </li>
