@@ -2,7 +2,7 @@
 // Structure de liste reprise de flowmerce-web-app (app/dashboard/api-keys/page.tsx).
 
 import Link from "next/link";
-import { CheckCircle2, Circle, Eye, ExternalLink, Globe, PenLine, Plus, Rocket, Truck } from "lucide-react";
+import { CheckCircle2, Circle, Eye, ExternalLink, Files, Globe, PenLine, Plus, Rocket, Truck } from "lucide-react";
 import {
   BTN_GHOST,
   BTN_PRIMARY,
@@ -108,6 +108,10 @@ export default async function SitesPage() {
                         </a>
                       </>
                     )}
+                    <Link href={`/sites/${site.id}/pages`} className={BTN_GHOST}>
+                      <Files size={15} aria-hidden />
+                      Pages
+                    </Link>
                     <Link href={`/sites/${site.id}/livraison`} className={BTN_GHOST}>
                       <Truck size={15} aria-hidden />
                       Livraison

@@ -48,3 +48,13 @@ describe("mediaSchema", () => {
     expect(ok("/media/x.png")).toBe(false);
   });
 });
+
+describe("liens vers une autre page du site", () => {
+  it("accepte une adresse de page, avec ou sans ancre", () => {
+    for (const href of ["/", "/a-propos", "/produit/cmx123abc", "/panier", "/contact#commande"]) expect(isSafeHref(href), href).toBe(true);
+  });
+
+  it("refuse un lien vers un autre site déguisé en chemin", () => {
+    for (const href of ["//evil.example", "/\evil.example", "/a b", "/<script>", "/%2F%2Fevil"]) expect(isSafeHref(href), href).toBe(false);
+  });
+});

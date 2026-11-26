@@ -6,15 +6,19 @@ const ANCHOR = /^#[A-Za-z0-9_-]{1,100}$/;
 const TEL = /^tel:[+0-9 ]{3,20}$/;
 const MAILTO = /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HTTP = /^https?:\/\/\S+$/i;
+// Page du même site : « / », « /a-propos », « /produit/<id> », ancre permise. Jamais
+// « // » au début (lien vers un autre site), ni barre inverse, espace ou « % ».
+const PAGE = /^\/(?:[a-z0-9][a-z0-9-]*(?:\/[A-Za-z0-9_-]+)*)?(?:#[A-Za-z0-9_-]{1,100})?$/;
 
 /**
- * Lien autorisé dans un bloc : ancre de la page, http(s), tel: ou mailto:.
+ * Lien autorisé dans un bloc : ancre de la page, page du site (/adresse), http(s),
+ * tel: ou mailto:.
  * Tout le reste (javascript:, data:, vbscript:, //hôte, caractères de contrôle…)
  * est refusé. Vérifié à l'enregistrement et de nouveau au rendu.
  */
 export function isSafeHref(href: string): boolean {
   const value = href.trim();
-  if (ANCHOR.test(value) || TEL.test(value) || MAILTO.test(value)) return true;
+  if (ANCHOR.test(value) || PAGE.test(value) || TEL.test(value) || MAILTO.test(value)) return true;
   if (!HTTP.test(value)) return false;
   try {
     const url = new URL(value);

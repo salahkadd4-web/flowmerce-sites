@@ -27,8 +27,8 @@ export type PageRootProps = {
 };
 export type PageContent = { root: { props: PageRootProps }; content: PageBlock[] };
 
-/** Slugs pris par les pages système d'un site (app/s/[host]/merci…). */
-export const RESERVED_PAGE_SLUGS: readonly string[] = ["merci"];
+/** Slugs pris par les pages système d'un site (app/s/[host]/merci, /panier, /produit/<id>). */
+export const RESERVED_PAGE_SLUGS: readonly string[] = ["merci", "panier", "produit"];
 
 const isTitle = (value: unknown): value is string => typeof value === "string" && value.length <= 120;
 const isProductId = (value: unknown): value is string => typeof value === "string" && value.length <= 40;
