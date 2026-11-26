@@ -183,3 +183,8 @@ describe("renommer une option", () => {
     expect([...(await variantsOf(created.productId)).keys()]).toEqual(["Bleu"]);
   });
 });
+
+it("message en français pour une valeur trop longue", async () => {
+  const result = await createProductForUser(A, { ...INPUT, optionAxes: [{ name: "Taille", values: ["x".repeat(31)] }], stocks: {} });
+  expect(result).toEqual({ ok: false, field: "optionAxes", error: "30 caractères au plus" });
+});

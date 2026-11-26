@@ -52,3 +52,7 @@ it("ne laisse pas un autre vendeur lire ni modifier les frais", async () => {
   expect(await saveShippingForUser(B.id, siteA, everywhere(1, 1))).toEqual({ ok: false, error: "Site introuvable" });
   expect(await shippingOptions(siteA)).toEqual([]);
 });
+
+it("message en français pour un prix trop élevé", async () => {
+  expect(await saveShippingForUser(A.id, siteA, [{ wilayaCode: 16, home: 100_001, office: null }])).toEqual({ ok: false, error: "100 000 au maximum" });
+});

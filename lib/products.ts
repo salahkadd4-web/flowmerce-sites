@@ -4,13 +4,14 @@ import type { Prisma } from "@prisma/client";
 import type { MediaValue } from "@/blocks/shared";
 import { applyRenames, buildVariants, productInputSchema, variantKey, type ProductInput } from "@/lib/product-input";
 import { prisma } from "@/lib/prisma";
+import { frenchErrorMap } from "@/lib/zod-fr";
 
 type SaveResult = { ok: true; productId: string } | { ok: false; field?: string; error: string };
 
 const NOT_FOUND = { ok: false as const, error: "Produit introuvable" };
 
 function parse(input: unknown): { ok: true; data: ProductInput } | { ok: false; field?: string; error: string } {
-  const result = productInputSchema.safeParse(input);
+  const result = productInputSchema.safeParse(input, { errorMap: frenchErrorMap });
   if (result.success) return { ok: true, data: result.data };
   const issue = result.error.issues[0];
   return { ok: false, field: issue?.path[0] ? String(issue.path[0]) : undefined, error: issue?.message ?? "Produit invalide" };

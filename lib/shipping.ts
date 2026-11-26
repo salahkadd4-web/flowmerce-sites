@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { WILAYAS, wilayaName, wilayaNameAr } from "@/lib/algeria/wilayas";
 import { prisma } from "@/lib/prisma";
+import { frenchErrorMap } from "@/lib/zod-fr";
 
 const price = z.number().int().min(0).max(100_000);
 
@@ -51,7 +52,7 @@ export async function saveShippingForUser(
   const site = await findOwnedSite(userId, siteId);
   if (!site) return { ok: false, error: "Site introuvable" };
 
-  const parsed = shippingInputSchema.safeParse(input);
+  const parsed = shippingInputSchema.safeParse(input, { errorMap: frenchErrorMap });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Frais invalides" };
 
   const served = parsed.data.filter((r): r is { wilayaCode: number; home: number; office: number | null } => r.home !== null);
