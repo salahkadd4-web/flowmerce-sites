@@ -84,20 +84,32 @@ export function findOwnedOrder(userId: string, orderId: string) {
  * commandes sont exportées sans être chargées d'un coup en mémoire.
  */
 export async function* exportOrderBatches(userId: string, filters: OrderFilters, batchSize = 1000): AsyncGenerator<OrderCsvRow[]> {
-  let cursor: string | undefined;
+  // Pagination par clé (date, puis identifiant) : une commande qui change de statut
+  // entre deux lots ne décale pas la suite, et deux commandes à la même heure passent.
+  let after: { createdAt: Date; id: string } | null = null;
   for (;;) {
-    const orders = await prisma.order.findMany({
-      where: where(userId, filters),
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: batchSize,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: { site: { select: { name: true } }, items: true },
-    });
+    const base = where(userId, filters);
+    const orders: Awaited<ReturnType<typeof findBatch>> = await findBatch(
+      after
+        ? { AND: [base, { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }] }
+        : base,
+      batchSize,
+    );
     if (orders.length === 0) return;
     yield orders.map(toCsvRow);
     if (orders.length < batchSize) return;
-    cursor = orders[orders.length - 1].id;
+    const last = orders[orders.length - 1];
+    after = { createdAt: last.createdAt, id: last.id };
   }
+}
+
+function findBatch(filter: Prisma.OrderWhereInput, take: number) {
+  return prisma.order.findMany({
+    where: filter,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+    include: { site: { select: { name: true } }, items: true },
+  });
 }
 
 function toCsvRow(o: Prisma.OrderGetPayload<{ include: { site: { select: { name: true } }; items: true } }>): OrderCsvRow {

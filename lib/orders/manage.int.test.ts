@@ -236,6 +236,29 @@ describe("export CSV", () => {
     expect(batches.flat()).toEqual(expected);
   });
 
+  it("garde toutes les commandes à heure égale, même si l'une change de statut pendant l'export", async () => {
+    await prisma.variant.update({ where: { id: variantId }, data: { stock: 100 } });
+    const created = [];
+    for (let i = 0; i < 5; i++) created.push(await order(1));
+    const same = new Date("2026-11-20T10:00:00Z");
+    await prisma.order.updateMany({ where: { id: { in: created.map((o) => o.id) } }, data: { createdAt: same } });
+
+    const seen: string[] = [];
+    const batches = exportOrderBatches(A.id, { status: "NEW" }, 2);
+    let first = true;
+    for await (const batch of batches) {
+      seen.push(...batch.map((row) => row.reference));
+      if (first) {
+        // La dernière commande du premier lot est confirmée entre deux lots.
+        const last = created.find((o) => o.reference === batch[batch.length - 1].reference)!;
+        await prisma.order.update({ where: { id: last.id }, data: { status: "CONFIRMED" } });
+        first = false;
+      }
+    }
+    expect(new Set(seen).size).toBe(5);
+    expect(seen).toHaveLength(5);
+  });
+
   it("n'exporte pas les commandes d'un autre vendeur", async () => {
     await order(1);
     const rows = [];
