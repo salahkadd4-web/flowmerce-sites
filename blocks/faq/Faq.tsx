@@ -1,13 +1,14 @@
 // FAQ : questions fréquentes, chacune s'ouvre d'un clic (<details>, sans JavaScript).
 // Lève les doutes qui retiennent l'acheteur : délai, paiement, échange, taille.
 
+import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { hasPlainText, PlainText, SECTION_HEADING } from "@/blocks/plain-text";
 import { Section } from "@/blocks/Section";
 import { colorProps, DEFAULT_SECTION_STYLE, DEFAULT_TYPOGRAPHY, SECTION_TITLE_SIZES, sectionTone, TEXT_AUTO, TEXT_SIZES } from "@/blocks/style";
 import type { FaqProps } from "./schema";
 
-type Props = Omit<FaqProps, "id" | "typography" | "style"> & Partial<Pick<FaqProps, "typography" | "style">>;
+type Props = Omit<FaqProps, "id" | "typography" | "style" | "title"> & { title: ReactNode } & Partial<Pick<FaqProps, "typography" | "style">>;
 
 const DEFAULTS = { tone: "light" as const, className: "", padding: "py-10", width: "max-w-3xl" };
 

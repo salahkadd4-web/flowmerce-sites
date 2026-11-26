@@ -1,6 +1,7 @@
 // Offre limitée : titre, texte et compte à rebours jusqu'à une vraie date de fin.
 // Après cette date, la section n'est plus affichée : pas de fausse urgence.
 
+import type { ReactNode } from "react";
 import { BUYER_TEXT, type PageLang } from "@/blocks/i18n";
 import { hasPlainText, SECTION_HEADING } from "@/blocks/plain-text";
 import { Section } from "@/blocks/Section";
@@ -11,7 +12,7 @@ import type { CountdownProps } from "./schema";
 
 export { remaining } from "./remaining";
 
-type Props = Omit<CountdownProps, "id" | "typography" | "style"> &
+type Props = Omit<CountdownProps, "id" | "typography" | "style" | "title"> & { title: ReactNode } &
   Partial<Pick<CountdownProps, "typography" | "style">> & { lang?: PageLang; editing?: boolean; /** Heure du rendu (ms). */ now: number };
 
 const DEFAULTS = { tone: "dark" as const, className: "bg-deep", padding: "py-10", width: "max-w-3xl" };

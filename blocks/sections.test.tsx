@@ -26,6 +26,19 @@ describe("les nouvelles sections", () => {
   });
 });
 
+describe("dans l'éditeur, le titre arrive en élément modifiable", () => {
+  const editable = <span data-editable>Titre modifiable</span>;
+  it.each([
+    ["Faq", () => <Faq {...faqConfig.defaultProps!} title={editable} />],
+    ["Features", () => <Features {...featuresConfig.defaultProps!} title={editable} />],
+    ["Reviews", () => <Reviews {...reviewsConfig.defaultProps!} title={editable} />],
+    ["Countdown", () => <Countdown {...countdownConfig.defaultProps!} title={editable} editing now={0} />],
+    ["SizeGuide", () => <SizeGuide {...sizeGuideConfig.defaultProps!} title={editable} />],
+  ] as const)("%s affiche ce titre", (_type, element) => {
+    expect(renderToStaticMarkup(element())).toContain("Titre modifiable");
+  });
+});
+
 describe("FAQ", () => {
   it("chaque question s'ouvre sans JavaScript, la réponse garde ses lignes", () => {
     const html = renderToStaticMarkup(

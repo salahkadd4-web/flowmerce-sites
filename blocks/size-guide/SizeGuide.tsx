@@ -1,6 +1,7 @@
 // Guide des tailles : un tableau de cinq colonnes au plus, et un conseil.
 // Sur téléphone, le tableau défile de côté au lieu de déborder.
 
+import type { ReactNode } from "react";
 import { hasPlainText, SECTION_HEADING } from "@/blocks/plain-text";
 import { Section } from "@/blocks/Section";
 import { colorProps, DEFAULT_SECTION_STYLE, DEFAULT_TYPOGRAPHY, SECTION_TITLE_SIZES, sectionTone, TEXT_AUTO, TEXT_SIZES } from "@/blocks/style";
@@ -11,7 +12,7 @@ export function visibleColumns(headers: SizeRow, rows: readonly SizeRow[]): Size
   return SIZE_COLUMNS.filter((column) => hasPlainText(headers[column]) || rows.some((row) => hasPlainText(row[column])));
 }
 
-type Props = Omit<SizeGuideProps, "id" | "typography" | "style"> & Partial<Pick<SizeGuideProps, "typography" | "style">>;
+type Props = Omit<SizeGuideProps, "id" | "typography" | "style" | "title"> & { title: ReactNode } & Partial<Pick<SizeGuideProps, "typography" | "style">>;
 
 const DEFAULTS = { tone: "light" as const, className: "", padding: "py-10", width: "max-w-3xl" };
 

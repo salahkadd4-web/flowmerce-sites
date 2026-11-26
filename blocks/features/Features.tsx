@@ -1,6 +1,7 @@
 // Avantages : quelques arguments courts, chacun avec son icône (livraison, paiement,
 // garantie…). Grille d'une à trois colonnes selon la largeur de l'écran.
 
+import type { ReactNode } from "react";
 import { BadgeCheck, Banknote, Clock, Gift, Heart, Leaf, Phone, RotateCcw, ShieldCheck, Sparkles, Star, Truck, type LucideIcon } from "lucide-react";
 import { hasPlainText, SECTION_HEADING } from "@/blocks/plain-text";
 import { Section } from "@/blocks/Section";
@@ -26,7 +27,7 @@ const GRID: Record<number, string> = { 1: "", 2: "sm:grid-cols-2", 3: "sm:grid-c
 
 const BADGE = { light: "bg-brand-soft text-brand-ink", dark: "bg-white/10 text-white" } as const;
 
-type Props = Omit<FeaturesProps, "id" | "typography" | "style"> & Partial<Pick<FeaturesProps, "typography" | "style">>;
+type Props = Omit<FeaturesProps, "id" | "typography" | "style" | "title"> & { title: ReactNode } & Partial<Pick<FeaturesProps, "typography" | "style">>;
 
 const DEFAULTS = { tone: "light" as const, className: "", padding: "py-10", width: "max-w-5xl" };
 

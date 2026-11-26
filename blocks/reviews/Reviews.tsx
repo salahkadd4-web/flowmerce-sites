@@ -1,6 +1,7 @@
 // Avis clients : prénom, wilaya, note et texte, avec la note moyenne en tête.
 // Les étoiles sont décoratives ; la note est écrite pour les lecteurs d'écran.
 
+import type { ReactNode } from "react";
 import { Star } from "lucide-react";
 import { BUYER_TEXT, fill, type PageLang } from "@/blocks/i18n";
 import { hasPlainText, SECTION_HEADING } from "@/blocks/plain-text";
@@ -26,7 +27,7 @@ function Stars({ rating, label }: { rating: number; label: string }) {
   );
 }
 
-type Props = Omit<ReviewsProps, "id" | "typography" | "style" | "showAverage"> &
+type Props = Omit<ReviewsProps, "id" | "typography" | "style" | "showAverage" | "title"> & { title: ReactNode } &
   Partial<Pick<ReviewsProps, "typography" | "style" | "showAverage">> & { lang?: PageLang; editing?: boolean };
 
 const DEFAULTS = { tone: "light" as const, className: "bg-page", padding: "py-10", width: "max-w-5xl" };

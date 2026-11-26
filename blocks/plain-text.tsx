@@ -1,10 +1,15 @@
 // blocks/plain-text.tsx — texte simple saisi par le vendeur (réponse de FAQ, avis…) :
 // une ligne devient un paragraphe. React échappe tout : aucun HTML n'est interprété.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
-export function hasPlainText(value: string | undefined): boolean {
-  return typeof value === "string" && value.trim() !== "";
+/**
+ * Texte non vide. Dans l'éditeur, un champ écrit dans la page arrive en élément
+ * modifiable de Puck (pas en chaîne) : il compte comme rempli.
+ */
+export function hasPlainText(value: ReactNode): boolean {
+  if (typeof value === "string") return value.trim() !== "";
+  return value !== null && value !== undefined && value !== false;
 }
 
 export function PlainText({ value, className = "", style }: { value: string; className?: string; style?: CSSProperties }) {
