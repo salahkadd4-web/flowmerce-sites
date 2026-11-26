@@ -24,3 +24,10 @@ describe("linkTargetOf", () => {
     expect(linkTargetOf("#produit-p1", null)).toBe("other");
   });
 });
+
+describe("lien trop long", () => {
+  it("explique la limite de 500 caractères", () => {
+    expect(linkError("a".repeat(488) + ".com")).toBeNull(); // 500 caractères avec https://
+    expect(linkError("https://" + "a".repeat(500))).toBe("Lien trop long (500 caractères au plus)");
+  });
+});

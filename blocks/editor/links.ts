@@ -4,10 +4,14 @@
 
 import { isSafeHref, withDefaultScheme } from "@/blocks/shared";
 
+export const MAX_LINK_LENGTH = 500;
+
 /** Message d'erreur d'un lien, ou null s'il est acceptable (vide = pas de lien). */
 export function linkError(value: string): string | null {
   const href = String(withDefaultScheme(value));
   if (href === "") return null;
+  // Même limite qu'à l'enregistrement (blocks/shared.ts), avec https:// ajouté.
+  if (href.length > MAX_LINK_LENGTH) return `Lien trop long (${MAX_LINK_LENGTH} caractères au plus)`;
   return isSafeHref(href) ? null : "Lien non valable";
 }
 

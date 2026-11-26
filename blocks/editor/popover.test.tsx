@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { Palette } from "lucide-react";
 import { ColorSwatches } from "./ColorSwatches";
-import { Popover } from "./Popover";
+import { closingDocuments, placePopover, Popover } from "./Popover";
 import { SegmentedChoice } from "./SegmentedChoice";
 import { ToolbarButton } from "./ToolbarButton";
 
@@ -66,5 +66,36 @@ describe("SegmentedChoice", () => {
     expect(html).toContain('aria-label="Espacement"');
     expect(html).toMatch(/aria-checked="true"[^>]*>Normal</);
     expect(html).toMatch(/aria-checked="false"[^>]*>Compact</);
+  });
+});
+
+describe("placePopover", () => {
+  const anchor = { left: 100, right: 160, top: 500, bottom: 530 };
+  const view = { width: 400, height: 800 };
+
+  it("s'ouvre sous le bouton quand la place suffit", () => {
+    expect(placePopover({ anchor, panelHeight: 200, view, width: 264, toEnd: false })).toEqual({ top: 538, left: 100, width: 264 });
+  });
+
+  it("se replace au-dessus quand elle grandit et dépasse le bas", () => {
+    expect(placePopover({ anchor, panelHeight: 400, view, width: 264, toEnd: false }).top).toBe(500 - 8 - 400);
+  });
+
+  it("reste dans la largeur de la page", () => {
+    expect(placePopover({ anchor, panelHeight: 100, view: { width: 300, height: 800 }, width: 400, toEnd: false })).toMatchObject({ left: 8, width: 284 });
+  });
+});
+
+describe("closingDocuments", () => {
+  it("écoute aussi la page de l'éditeur quand la fenêtre est dans l'aperçu", () => {
+    const parent = { id: "parent" } as unknown as Document;
+    const inner = { defaultView: { parent: { document: parent } } } as unknown as Document;
+    expect(closingDocuments(inner)).toEqual([inner, parent]);
+  });
+
+  it("une seule fois quand la fenêtre est déjà dans la page", () => {
+    const self = {} as { defaultView?: unknown };
+    self.defaultView = { parent: { document: self } };
+    expect(closingDocuments(self as unknown as Document)).toEqual([self]);
   });
 });

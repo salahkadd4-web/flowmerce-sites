@@ -36,6 +36,42 @@ export function usePopoverClose(): () => void {
 
 const MARGIN = 8;
 
+type Rect = { left: number; right: number; top: number; bottom: number };
+
+/**
+ * Position de la fenêtre : sous le bouton, ou au-dessus si elle dépasserait le bas
+ * (et qu'il y a la place au-dessus) ; toujours dans la largeur de la page.
+ */
+export function placePopover({ anchor, panelHeight, view, width, toEnd }: {
+  anchor: Rect;
+  panelHeight: number;
+  view: { width: number; height: number };
+  width: number;
+  toEnd: boolean;
+}): { top: number; left: number; width: number } {
+  const w = Math.min(width, view.width - 2 * MARGIN);
+  let left = toEnd ? anchor.right - w : anchor.left;
+  left = Math.max(MARGIN, Math.min(left, view.width - MARGIN - w));
+  const below = anchor.bottom + MARGIN;
+  const above = anchor.top - MARGIN - panelHeight;
+  const top = below + panelHeight <= view.height - MARGIN || above < MARGIN ? below : above;
+  return { top, left, width: w };
+}
+
+/**
+ * Documents où un clic ferme la fenêtre : celui du bouton (l'aperçu) et la page de
+ * l'éditeur autour (colonne des sections, barre du haut).
+ */
+export function closingDocuments(doc: Document): Document[] {
+  let parent: Document | null = null;
+  try {
+    parent = doc.defaultView?.parent?.document ?? null;
+  } catch {
+    parent = null; // page parente d'une autre origine : rien à écouter
+  }
+  return parent && parent !== doc ? [doc, parent] : [doc];
+}
+
 export function Popover({ label, icon: Icon, text, align = "start", width = 264, children }: Props) {
   const [doc, setDoc] = useState<Document | null>(null);
   const open = doc !== null;
@@ -57,24 +93,28 @@ export function Popover({ label, icon: Icon, text, align = "start", width = 264,
       const element = panel.current;
       if (!anchor || !element || !button.current) return;
       const view = doc.documentElement;
-      const w = Math.min(width, view.clientWidth - 2 * MARGIN);
-      const h = element.offsetHeight;
       const rtl = getComputedStyle(button.current).direction === "rtl";
-      const toEnd = (align === "end") !== rtl;
-      let left = toEnd ? anchor.right - w : anchor.left;
-      left = Math.max(MARGIN, Math.min(left, view.clientWidth - MARGIN - w));
-      const below = anchor.bottom + MARGIN;
-      const above = anchor.top - MARGIN - h;
-      const top = below + h <= view.clientHeight - MARGIN || above < MARGIN ? below : above;
-      setPosition({ position: "fixed", top, left, width: w });
+      const placed = placePopover({
+        anchor,
+        panelHeight: element.offsetHeight,
+        view: { width: view.clientWidth, height: view.clientHeight },
+        width,
+        toEnd: (align === "end") !== rtl,
+      });
+      setPosition({ position: "fixed", ...placed });
     };
     place();
     const win = doc.defaultView;
     win?.addEventListener("scroll", place, true);
     win?.addEventListener("resize", place);
+    // La fenêtre grandit (liste qui s'ouvre, message d'erreur) : elle se replace.
+    const Observer = win?.ResizeObserver;
+    const observer = Observer && panel.current ? new Observer(place) : null;
+    if (observer && panel.current) observer.observe(panel.current);
     return () => {
       win?.removeEventListener("scroll", place, true);
       win?.removeEventListener("resize", place);
+      observer?.disconnect();
     };
   }, [doc, align, width]);
 
@@ -105,10 +145,12 @@ export function Popover({ label, icon: Icon, text, align = "start", width = 264,
       event.stopPropagation();
       closeAndFocus();
     };
-    doc.addEventListener("pointerdown", onPointerDown, true);
+    // Un clic dans la page de l'éditeur (hors de l'aperçu) ferme aussi la fenêtre.
+    const docs = closingDocuments(doc);
+    for (const d of docs) d.addEventListener("pointerdown", onPointerDown, true);
     doc.addEventListener("keydown", onKeyDown, true);
     return () => {
-      doc.removeEventListener("pointerdown", onPointerDown, true);
+      for (const d of docs) d.removeEventListener("pointerdown", onPointerDown, true);
       doc.removeEventListener("keydown", onKeyDown, true);
     };
   }, [doc, closeAndFocus]);
