@@ -82,6 +82,12 @@ export function createAutosave<T>({ save, initial, delayMs = 2000, onStatus }: O
     /** Version enregistrée par un autre chemin (publication). */
     markSaved(data: T) {
       lastSaved = JSON.stringify(data);
+      // L'attente portait exactement sur cette version : plus rien à envoyer.
+      if (dirty && !inFlight && JSON.stringify(latest) === lastSaved) {
+        dirty = false;
+        clearTimer();
+        onStatus("saved");
+      }
     },
     /** Rien n'attend d'être enregistré, ni ne l'est en ce moment. */
     isIdle: () => !dirty && !inFlight,

@@ -104,3 +104,23 @@ describe("createAutosave", () => {
     expect(saved).toEqual([]);
   });
 });
+
+describe("après une publication", () => {
+  it("markSaved efface une attente identique", async () => {
+    const { autosave, saved, statuses } = setup([true]);
+    autosave.change({ v: 1 });
+    autosave.markSaved({ v: 1 });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(saved).toEqual([]);
+    expect(statuses.at(-1)).toBe("saved");
+    expect(autosave.isIdle()).toBe(true);
+  });
+
+  it("enregistre toujours une modification faite pendant la publication", async () => {
+    const { autosave, saved } = setup([true]);
+    autosave.change({ v: 2 });
+    autosave.markSaved({ v: 1 });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(saved).toEqual([{ v: 2 }]);
+  });
+});

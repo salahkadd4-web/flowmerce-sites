@@ -321,7 +321,7 @@ function EditorLayout({
         <main className="flex min-w-0 flex-1 justify-center overflow-hidden p-4">
           <div
             className="editor-canvas h-full overflow-hidden rounded-card border border-line bg-surface shadow-sm transition-[width] duration-200"
-            style={{ width: device === "phone" ? 390 : "100%" }}
+            style={{ width: device === "phone" ? 360 : "100%" }}
           >
             <Puck.Preview />
           </div>
