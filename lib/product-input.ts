@@ -6,6 +6,13 @@ import { mediaSchema, type MediaValue } from "@/blocks/shared";
 
 export type OptionAxis = { name: string; values: string[] };
 
+/**
+ * Renommage d'une option à l'enregistrement : nom d'origine → nouveau nom, et
+ * valeurs d'origine → nouvelles valeurs (seulement celles qui changent). Les
+ * variantes renommées gardent leur identifiant, leur stock et leurs commandes.
+ */
+export type OptionRename = { from: string; to: string; values: Record<string, string> };
+
 /** Photos d'un produit : l'image principale et 5 autres au plus. */
 export const MAX_PRODUCT_IMAGES = 6;
 
@@ -31,6 +38,10 @@ export const productInputSchema = z
     // Stock affiché quand le formulaire a été ouvert : le serveur n'applique que
     // l'écart voulu par le vendeur, pour ne pas effacer les confirmations faites entre-temps.
     stocksLoaded: z.record(z.number().int().min(0)).optional(),
+    renames: z
+      .array(z.object({ from: z.string().max(30), to: z.string().max(30), values: z.record(z.string().max(30), z.string().max(30)) }))
+      .max(2)
+      .optional(),
     active: z.boolean(),
   })
   .refine((p) => p.comparePrice === null || p.comparePrice > p.price, {
@@ -46,6 +57,16 @@ export function variantKey(options: Record<string, string>): string {
     .sort()
     .map((name) => `${name}=${options[name]}`)
     .join("|");
+}
+
+/** Options d'une variante après renommage (nom de l'option et valeur). */
+export function applyRenames(options: Record<string, string>, renames: OptionRename[]): Record<string, string> {
+  const renamed: Record<string, string> = {};
+  for (const [name, value] of Object.entries(options)) {
+    const rename = renames.find((r) => r.from === name);
+    renamed[rename?.to ?? name] = rename?.values[value] ?? value;
+  }
+  return renamed;
 }
 
 /** « 38, 39 ,40 » → ["38", "39", "40"] : valeurs d'une option saisies par le vendeur. */

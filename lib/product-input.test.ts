@@ -1,4 +1,4 @@
-import { buildVariants, parseOptionValues, productInputSchema, toPublicProduct, variantKey } from "@/lib/product-input";
+import { applyRenames, buildVariants, parseOptionValues, productInputSchema, toPublicProduct, variantKey } from "@/lib/product-input";
 
 const VALID = {
   name: "Chaussure cuir",
@@ -102,5 +102,26 @@ describe("photos du produit", () => {
 
   it("un ancien produit à 8 photos n'en montre que 6", () => {
     expect(toPublicProduct({ ...ROW, images: Array(8).fill(MEDIA) }).images).toHaveLength(6);
+  });
+});
+
+describe("applyRenames", () => {
+  it("renomme une option et une valeur", () => {
+    expect(
+      applyRenames({ Taille: "39", Couleur: "Rouge" }, [
+        { from: "Taille", to: "Pointure", values: {} },
+        { from: "Couleur", to: "Couleur", values: { Rouge: "Bordeaux" } },
+      ]),
+    ).toEqual({ Pointure: "39", Couleur: "Bordeaux" });
+  });
+
+  it("laisse les options telles quelles sans renommage", () => {
+    expect(applyRenames({ Taille: "39" }, [])).toEqual({ Taille: "39" });
+  });
+
+  it("accepte les renommages dans le schéma du produit", () => {
+    const base = { name: "P", description: "", price: 100, comparePrice: null, images: [], optionAxes: [], stocks: {}, active: true };
+    expect(productInputSchema.safeParse({ ...base, renames: [{ from: "Taille", to: "Pointure", values: { "39": "40" } }] }).success).toBe(true);
+    expect(productInputSchema.safeParse({ ...base, renames: [{ from: "x".repeat(31), to: "y", values: {} }] }).success).toBe(false);
   });
 });

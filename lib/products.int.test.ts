@@ -108,3 +108,63 @@ describe("stock modifié pendant l'édition (commande confirmée dans un autre o
     expect(await stockOf(variantId)).toBe(0);
   });
 });
+
+describe("renommer une option", () => {
+  const COLORS = { ...INPUT, optionAxes: [{ name: "Couleur", values: ["Rouge", "Bleu"] }], stocks: { "Couleur=Rouge": 7, "Couleur=Bleu": 2 } };
+
+  async function variantsOf(productId: string) {
+    const variants = await prisma.variant.findMany({ where: { productId } });
+    return new Map(variants.map((v) => [Object.values(v.options as Record<string, string>).join("/"), v]));
+  }
+
+  it("garde la variante quand une valeur est renommée", async () => {
+    const created = await createProductForUser(A, COLORS);
+    if (!created.ok) throw new Error();
+    const before = await variantsOf(created.productId);
+    const result = await updateProductForUser(A, created.productId, {
+      ...COLORS,
+      optionAxes: [{ name: "Couleur", values: ["Bordeaux", "Bleu", "Vert"] }],
+      stocks: { "Couleur=Bordeaux": 7, "Couleur=Bleu": 2, "Couleur=Vert": 4 },
+      stocksLoaded: { "Couleur=Rouge": 7, "Couleur=Bleu": 2 },
+      renames: [{ from: "Couleur", to: "Couleur", values: { Rouge: "Bordeaux" } }],
+    });
+    expect(result.ok).toBe(true);
+    const after = await variantsOf(created.productId);
+    expect(after.get("Bordeaux")?.id).toBe(before.get("Rouge")?.id);
+    expect(after.get("Bordeaux")?.stock).toBe(7);
+    expect(after.get("Bordeaux")?.options).toEqual({ Couleur: "Bordeaux" });
+    expect(after.get("Vert")?.stock).toBe(4);
+    expect(after.has("Rouge")).toBe(false);
+  });
+
+  it("garde les variantes quand l'option est renommée", async () => {
+    const created = await createProductForUser(A, INPUT);
+    if (!created.ok) throw new Error();
+    const before = await prisma.variant.findMany({ where: { productId: created.productId }, orderBy: { id: "asc" } });
+    await updateProductForUser(A, created.productId, {
+      ...INPUT,
+      optionAxes: [{ name: "Pointure", values: ["39", "40", "41"] }],
+      stocks: { "Pointure=39": 5, "Pointure=40": 3, "Pointure=41": 0 },
+      stocksLoaded: INPUT.stocks,
+      renames: [{ from: "Taille", to: "Pointure", values: {} }],
+    });
+    const after = await prisma.variant.findMany({ where: { productId: created.productId }, orderBy: { id: "asc" } });
+    expect(after.map((v) => v.id)).toEqual(before.map((v) => v.id));
+    expect(after.map((v) => [(v.options as Record<string, string>).Pointure, v.stock])).toEqual(
+      before.map((v) => [(v.options as Record<string, string>).Taille, v.stock]),
+    );
+  });
+
+  it("supprime la variante d'une valeur retirée", async () => {
+    const created = await createProductForUser(A, COLORS);
+    if (!created.ok) throw new Error();
+    await updateProductForUser(A, created.productId, {
+      ...COLORS,
+      optionAxes: [{ name: "Couleur", values: ["Bleu"] }],
+      stocks: { "Couleur=Bleu": 2 },
+      stocksLoaded: COLORS.stocks,
+      renames: [],
+    });
+    expect([...(await variantsOf(created.productId)).keys()]).toEqual(["Bleu"]);
+  });
+});

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createOrder } from "@/lib/orders/intake";
 import { changeOrderStatus, findOwnedOrder, listOrdersForOwner } from "@/lib/orders/manage";
 import { prisma } from "@/lib/prisma";
-import { createProductForUser } from "@/lib/products";
+import { createProductForUser, updateProductForUser } from "@/lib/products";
 import { saveShippingForUser } from "@/lib/shipping";
 import { createSiteForUser } from "@/lib/site-create";
 import { resetDb } from "@/lib/test/db";
@@ -160,5 +160,66 @@ describe("cache de la landing", () => {
 
     const cancelled = await order(1);
     expect(await changeOrderStatus(A, cancelled.id, "CANCELLED")).toEqual({ ok: true, tenantId, stockMoved: false });
+  });
+});
+
+describe("option renommée ou supprimée", () => {
+  const COLORS = {
+    name: "Robe",
+    description: "",
+    price: 3000,
+    comparePrice: null,
+    images: [],
+    optionAxes: [{ name: "Couleur", values: ["Rouge", "Bleu"] }],
+    stocks: { "Couleur=Rouge": 7, "Couleur=Bleu": 3 },
+    active: true,
+  };
+  let rouge: string;
+
+  beforeEach(async () => {
+    const product = await createProductForUser(A.id, COLORS);
+    if (!product.ok) throw new Error();
+    productId = product.productId;
+    const variants = await prisma.variant.findMany({ where: { productId } });
+    rouge = variants.find((v) => (v.options as Record<string, string>).Couleur === "Rouge")!.id;
+    variantId = rouge;
+  });
+
+  const save = (values: string[], stocks: Record<string, number>, renames: unknown[]) =>
+    updateProductForUser(A.id, productId, { ...COLORS, optionAxes: [{ name: "Couleur", values }], stocks, stocksLoaded: COLORS.stocks, renames });
+
+  it("refuse de confirmer une commande dont l'option a été supprimée", async () => {
+    const pending = await order(1);
+    await save(["Bleu"], { "Couleur=Bleu": 3 }, []);
+    expect(await changeOrderStatus(A, pending.id, "CONFIRMED")).toEqual({
+      ok: false,
+      error: "Cette option n'existe plus dans le produit : annulez la commande ou recréez l'option",
+    });
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: pending.id } })).status).toBe("NEW");
+  });
+
+  it("annule une commande confirmée dont l'option a été supprimée", async () => {
+    const confirmed = await order(1);
+    expect(await changeOrderStatus(A, confirmed.id, "CONFIRMED")).toMatchObject({ ok: true });
+    await save(["Bleu"], { "Couleur=Bleu": 3 }, []);
+    expect(await changeOrderStatus(A, confirmed.id, "CANCELLED", "Client injoignable")).toMatchObject({
+      ok: true,
+      warning: "Stock non remis : option supprimée",
+    });
+    const event = await prisma.orderStatusEvent.findFirstOrThrow({ where: { orderId: confirmed.id, to: "CANCELLED" } });
+    expect(event.note).toBe("Client injoignable — Stock non remis : option supprimée");
+  });
+
+  it("rend le stock à la variante renommée", async () => {
+    const confirmed = await order(1);
+    await changeOrderStatus(A, confirmed.id, "CONFIRMED");
+    expect(await stock()).toBe(6);
+    await save(["Bordeaux", "Bleu"], { "Couleur=Bordeaux": 7, "Couleur=Bleu": 3 }, [
+      { from: "Couleur", to: "Couleur", values: { Rouge: "Bordeaux" } },
+    ]);
+    expect(await changeOrderStatus(A, confirmed.id, "CANCELLED")).toMatchObject({ ok: true });
+    const bordeaux = await prisma.variant.findUniqueOrThrow({ where: { id: rouge } });
+    expect(bordeaux.options).toEqual({ Couleur: "Bordeaux" });
+    expect(bordeaux.stock).toBe(7);
   });
 });

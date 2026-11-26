@@ -2,7 +2,7 @@
 
 import type { Prisma } from "@prisma/client";
 import type { MediaValue } from "@/blocks/shared";
-import { buildVariants, productInputSchema, variantKey, type ProductInput } from "@/lib/product-input";
+import { applyRenames, buildVariants, productInputSchema, variantKey, type ProductInput } from "@/lib/product-input";
 import { prisma } from "@/lib/prisma";
 
 type SaveResult = { ok: true; productId: string } | { ok: false; field?: string; error: string };
@@ -57,10 +57,16 @@ export async function updateProductForUser(userId: string, productId: string, in
   if (!parsed.ok) return parsed;
   const { data } = parsed;
 
-  // Variantes rapprochées par leur clé : conservées (stock mis à jour), créées ou
-  // supprimées. Les lignes de commande gardent leur copie (variantId passe à null).
+  // Variantes rapprochées par leur clé, après les renommages demandés : conservées
+  // (stock mis à jour, libellé renommé), créées ou supprimées. Les lignes de commande
+  // gardent leur copie (variantId passe à null pour une variante supprimée).
   const wanted = new Map(buildVariants(data.optionAxes).map((options) => [variantKey(options), options]));
-  const current = new Map(existing.variants.map((v) => [variantKey(v.options as Record<string, string>), v]));
+  const current = new Map(
+    existing.variants.map((v) => {
+      const options = v.options as Record<string, string>;
+      return [variantKey(applyRenames(options, data.renames ?? [])), { ...v, loadedKey: variantKey(options) }];
+    }),
+  );
 
   const operations: Prisma.PrismaPromise<unknown>[] = [
     prisma.product.update({ where: { id: productId }, data: productData(data) }),
@@ -72,12 +78,15 @@ export async function updateProductForUser(userId: string, productId: string, in
       const found = current.get(key);
       if (!found) return [prisma.variant.create({ data: { productId, options, stock } })];
 
-      const loaded = data.stocksLoaded?.[key];
-      if (loaded === undefined) return [prisma.variant.update({ where: { id: found.id }, data: { stock } })];
+      const relabel: Prisma.PrismaPromise<unknown>[] =
+        found.loadedKey === key ? [] : [prisma.variant.update({ where: { id: found.id }, data: { options: options as Prisma.InputJsonValue } })];
+      // Stock chargé par le formulaire : indexé par le libellé d'avant le renommage.
+      const loaded = data.stocksLoaded?.[found.loadedKey];
+      if (loaded === undefined) return [prisma.variant.update({ where: { id: found.id }, data: { stock, options: options as Prisma.InputJsonValue } })];
       // Stock non modifié par le vendeur : on n'y touche pas (une confirmation a pu le baisser).
-      if (stock === loaded) return [];
+      if (stock === loaded) return relabel;
       // Sinon seulement l'écart voulu, appliqué au stock actuel, jamais sous zéro.
-      return [prisma.$executeRaw`UPDATE "Variant" SET "stock" = GREATEST("stock" + ${stock - loaded}, 0) WHERE "id" = ${found.id}`];
+      return [...relabel, prisma.$executeRaw`UPDATE "Variant" SET "stock" = GREATEST("stock" + ${stock - loaded}, 0) WHERE "id" = ${found.id}`];
     }),
   ];
   await prisma.$transaction(operations);

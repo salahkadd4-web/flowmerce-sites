@@ -11,6 +11,8 @@ import { prisma } from "@/lib/prisma";
 
 export const ORDERS_PAGE_SIZE = 50;
 const NOTE_MAX = 300;
+const OPTION_GONE = "Cette option n'existe plus dans le produit : annulez la commande ou recréez l'option";
+const STOCK_NOT_RETURNED = "Stock non remis : option supprimée";
 
 export type OrderFilters = { status?: OrderStatus; siteId?: string; page?: number };
 
@@ -118,7 +120,7 @@ export async function changeOrderStatus(
   orderId: string,
   to: OrderStatus,
   note?: string,
-): Promise<{ ok: true; tenantId: string; stockMoved: boolean } | { ok: false; error: string }> {
+): Promise<{ ok: true; tenantId: string; stockMoved: boolean; warning?: string } | { ok: false; error: string }> {
   if (note !== undefined && note.length > NOTE_MAX) return { ok: false, error: `Note de ${NOTE_MAX} caractères au plus` };
 
   const order = await prisma.order.findFirst({
@@ -131,6 +133,12 @@ export async function changeOrderStatus(
 
   const takeStock = to === "CONFIRMED";
   const giveBack = (to === "CANCELLED" && from === "CONFIRMED") || to === "RETURNED";
+
+  // Ligne dont la variante a été supprimée du produit : pas de stock à prendre ni à rendre.
+  const orphan = order.items.some((item) => !item.variantId);
+  if (takeStock && orphan) return { ok: false, error: OPTION_GONE };
+  const warning = giveBack && orphan ? STOCK_NOT_RETURNED : undefined;
+  const eventNote = [note?.trim(), warning].filter(Boolean).join(" — ") || null;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -152,7 +160,7 @@ export async function changeOrderStatus(
       }
 
       await tx.orderStatusEvent.create({
-        data: { orderId: order.id, from, to, actor: user.email, note: note?.trim() || null },
+        data: { orderId: order.id, from, to, actor: user.email, note: eventNote },
       });
     });
   } catch (error) {
@@ -160,5 +168,5 @@ export async function changeOrderStatus(
     throw error;
   }
   // stockMoved : la landing doit être rafraîchie (stock affiché).
-  return { ok: true, tenantId: order.tenantId, stockMoved: takeStock || giveBack };
+  return { ok: true, tenantId: order.tenantId, stockMoved: takeStock || giveBack, ...(warning ? { warning } : {}) };
 }
