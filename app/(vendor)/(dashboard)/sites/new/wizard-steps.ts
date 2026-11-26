@@ -15,6 +15,7 @@ export const LAST_STEP = STEPS.length - 1;
 const FIELD_STEPS: Record<CreateSiteField, number> = {
   name: 0,
   subdomain: 0,
+  phone: 0,
   template: 1,
   productName: 2,
   price: 2,

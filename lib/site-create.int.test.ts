@@ -163,3 +163,17 @@ describe("assistant de création : produit et livraison en une fois", () => {
     expect(result).toMatchObject({ ok: false, field: "shippingHome" });
   });
 });
+
+describe("assistant : téléphone de la boutique", () => {
+  it("le téléphone saisi va dans le pied de page", async () => {
+    const result = await createSiteForUser(USER, { name: "Tel", subdomain: "tel", templateId: "mode", phone: "0555 12 34 56" });
+    if (!result.ok) throw new Error(result.error);
+    const page = await prisma.page.findUniqueOrThrow({ where: { id: result.pageId } });
+    const footer = (page.draft as { content: { type: string; props: { phone?: string } }[] }).content.find((b) => b.type === "Footer");
+    expect(footer?.props.phone).toBe("0555 12 34 56");
+  });
+
+  it("un téléphone invalide est refusé", async () => {
+    expect(await createSiteForUser(USER, { name: "Tel", subdomain: "tel2", phone: "appelez-moi" })).toMatchObject({ ok: false, field: "phone" });
+  });
+});

@@ -2,7 +2,7 @@
 // Structure de liste reprise de flowmerce-web-app (app/dashboard/api-keys/page.tsx).
 
 import Link from "next/link";
-import { Eye, ExternalLink, Globe, PenLine, Plus, Truck } from "lucide-react";
+import { CheckCircle2, Circle, Eye, ExternalLink, Globe, PenLine, Plus, Rocket, Truck } from "lucide-react";
 import {
   BTN_GHOST,
   BTN_PRIMARY,
@@ -15,6 +15,7 @@ import {
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { siteUrl } from "@/lib/host";
+import type { LaunchChecklist } from "@/lib/launch-checklist";
 import { listSitesForOwner } from "@/lib/sites";
 
 const TYPE_LABEL = { LANDING: "Landing page", STORE: "Boutique" } as const;
@@ -92,6 +93,8 @@ export default async function SitesPage() {
                     </p>
                   )}
 
+                  {site.status !== "SUSPENDED" && <ReadyToSell checklist={site.checklist} />}
+
                   <div className="mt-4 flex flex-wrap gap-2">
                     {site.homePageId && (
                       <>
@@ -116,6 +119,61 @@ export default async function SitesPage() {
           </ul>
         </Card>
       )}
+    </div>
+  );
+}
+
+/** « Prêt à vendre » : les étapes faites, et un lien vers chacune de celles qui manquent. */
+function ReadyToSell({ checklist }: { checklist: LaunchChecklist }) {
+  if (checklist.ready) {
+    return (
+      <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-[12px] font-semibold text-green-800">
+        <CheckCircle2 size={14} aria-hidden />
+        Prêt à vendre
+      </p>
+    );
+  }
+  return (
+    <div className="mt-4 rounded-card border border-line bg-page p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-[13px] font-bold text-ink">
+          <Rocket size={15} aria-hidden className="text-brand" />
+          Prêt à vendre
+        </p>
+        <p className="text-[12px] font-semibold text-body">
+          {checklist.done} sur {checklist.total}
+        </p>
+      </div>
+      <div
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-label="Étapes faites"
+        aria-valuemin={0}
+        aria-valuemax={checklist.total}
+        aria-valuenow={checklist.done}
+      >
+        <div className="h-full rounded-full bg-brand" style={{ width: `${(checklist.done / checklist.total) * 100}%` }} />
+      </div>
+      <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+        {checklist.items.map((item) => (
+          <li key={item.id} className="flex items-center gap-2 text-[13px]">
+            {item.done ? (
+              <>
+                <CheckCircle2 size={15} aria-hidden className="shrink-0 text-green-700" />
+                <span className="text-faint line-through">{item.label}</span>
+                <span className="sr-only"> (fait)</span>
+              </>
+            ) : (
+              <>
+                <Circle size={15} aria-hidden className="shrink-0 text-faint" />
+                <Link href={item.href} className={`rounded-control font-semibold text-brand-ink hover:underline ${FOCUS}`}>
+                  {item.label}
+                </Link>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

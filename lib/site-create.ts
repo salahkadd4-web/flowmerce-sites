@@ -5,7 +5,7 @@
 
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { mediaSchema, type MediaValue } from "@/blocks/shared";
+import { mediaSchema, phoneSchema, type MediaValue } from "@/blocks/shared";
 import { WILAYAS } from "@/lib/algeria/wilayas";
 import { productInputSchema } from "@/lib/product-input";
 import { prisma } from "@/lib/prisma";
@@ -14,7 +14,7 @@ import { validateSubdomain } from "@/lib/subdomain";
 import { customTemplateForUser } from "@/lib/custom-templates";
 import { pageFromData, templateById } from "@/templates";
 
-export type CreateSiteField = "name" | "subdomain" | "template" | "productName" | "price" | "comparePrice" | "stock" | "shippingHome" | "shippingOffice";
+export type CreateSiteField = "name" | "subdomain" | "phone" | "template" | "productName" | "price" | "comparePrice" | "stock" | "shippingHome" | "shippingOffice";
 
 type CreateResult = { ok: true; siteId: string; pageId: string } | { ok: false; field: CreateSiteField; error: string };
 
@@ -80,6 +80,8 @@ export async function createSiteForUser(
     subdomain: string;
     templateId?: string;
     aiTrainingConsent?: boolean;
+    /** Assistant : téléphone de la boutique, mis dans le pied de page. */
+    phone?: string;
     /** Assistant : produit de la page, créé avec le site (null : plus tard). */
     product?: StarterProduct | null;
     /** Assistant : un prix de livraison pour toutes les wilayas (null : plus tard). */
@@ -99,6 +101,9 @@ export async function createSiteForUser(
   const subdomain = input.subdomain.trim();
   const subdomainError = validateSubdomain(subdomain);
   if (subdomainError) return { ok: false, field: "subdomain", error: subdomainError };
+
+  const phone = phoneSchema.safeParse(input.phone ?? "");
+  if (!phone.success) return { ok: false, field: "phone", error: "Numéro de téléphone invalide" };
 
   const product = input.product ? parseProduct(input.product) : null;
   if (product && !product.ok) return product;
@@ -129,7 +134,8 @@ export async function createSiteForUser(
         data: { tenantId: tenant.id, type: "LANDING", name, subdomain, theme: {}, locale: "fr" },
       });
 
-      const draft = pageFromData(source, name) as { root?: { props?: Record<string, unknown> } };
+      const draft = pageFromData(source, name) as { root?: { props?: Record<string, unknown> }; content?: { type: string; props: Record<string, unknown> }[] };
+      if (phone.data) for (const block of draft.content ?? []) if (block.type === "Footer") block.props.phone = phone.data;
       if (product?.ok) {
         const created = await tx.product.create({ data: { ...product.data, tenant: { connect: { id: tenant.id } } }, select: { id: true } });
         draft.root = { ...draft.root, props: { ...draft.root?.props, productId: created.id } };

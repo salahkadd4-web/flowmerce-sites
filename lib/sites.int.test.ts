@@ -51,3 +51,23 @@ it("donne l'identifiant de la page d'accueil, ou null s'il n'y en a pas", async 
     ["sans", null],
   ]);
 });
+
+it("« Prêt à vendre » : produit actif choisi, livraison réglée, comptés pour chaque site", async () => {
+  const a = await owner("pret@test.local");
+  const s = await site(a.tenant.id, "pret", new Date("2026-11-02"));
+  const product = await prisma.product.create({ data: { tenantId: a.tenant.id, name: "Montre", price: 4900 } });
+  await prisma.page.create({
+    data: {
+      siteId: s.id,
+      slug: "",
+      title: "Accueil",
+      draft: { root: { props: { productId: product.id } }, content: [{ type: "OrderForm", props: { id: "f" } }] },
+    },
+  });
+  await prisma.shippingRate.create({ data: { siteId: s.id, wilayaCode: 16, home: 400 } });
+
+  const [listed] = await listSitesForOwner(a.user.id);
+  const done = Object.fromEntries(listed.checklist.items.map((item) => [item.id, item.done]));
+  expect(done).toEqual({ product: true, form: true, shipping: true, phone: false, published: false });
+  expect(listed.checklist).toMatchObject({ done: 3, total: 5, ready: false });
+});

@@ -2,6 +2,7 @@
 // Toujours filtré par le propriétaire du tenant (§7 : isolation par tenant).
 
 import type { SiteStatus, SiteType } from "@prisma/client";
+import { launchChecklist, type LaunchChecklist } from "@/lib/launch-checklist";
 import { prisma } from "@/lib/prisma";
 
 export type OwnerSite = {
@@ -12,6 +13,8 @@ export type OwnerSite = {
   status: SiteStatus;
   /** Page d'accueil (slug ""), ou null si elle n'existe pas. */
   homePageId: string | null;
+  /** « Prêt à vendre » : ce qu'il manque pour recevoir des commandes. */
+  checklist: LaunchChecklist;
 };
 
 export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[]> {
@@ -24,8 +27,31 @@ export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[
       subdomain: true,
       type: true,
       status: true,
-      pages: { where: { slug: "" }, select: { id: true }, take: 1 },
+      tenantId: true,
+      pages: { where: { slug: "" }, select: { id: true, draft: true }, take: 1 },
+      _count: { select: { shipping: true } },
     },
   });
-  return sites.map(({ pages, ...site }) => ({ ...site, homePageId: pages[0]?.id ?? null }));
+  // Produits actifs du vendeur, en une requête, pour « Choisir le produit de la page ».
+  const tenantIds = [...new Set(sites.map((site) => site.tenantId))];
+  const active = new Set(
+    tenantIds.length === 0
+      ? []
+      : (await prisma.product.findMany({ where: { tenantId: { in: tenantIds }, active: true }, select: { id: true } })).map((p) => p.id),
+  );
+  return sites.map(({ pages, _count, tenantId: _tenant, ...site }) => {
+    const home = pages[0] ?? null;
+    return {
+      ...site,
+      homePageId: home?.id ?? null,
+      checklist: launchChecklist({
+        siteId: site.id,
+        pageId: home?.id ?? null,
+        draft: home?.draft ?? null,
+        activeProductIds: active,
+        shippingCount: _count.shipping,
+        status: site.status,
+      }),
+    };
+  });
 }

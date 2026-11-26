@@ -1,0 +1,43 @@
+import { launchChecklist } from "./launch-checklist";
+
+const READY_PAGE = {
+  root: { props: { productId: "p1" } },
+  content: [
+    { type: "OrderForm", props: { id: "f" } },
+    { type: "Footer", props: { id: "pied", phone: "0555 12 34 56" } },
+  ],
+};
+
+const base = { siteId: "s1", pageId: "pg1", draft: READY_PAGE, activeProductIds: new Set(["p1"]), shippingCount: 58, status: "PUBLISHED" as const };
+
+it("un site complet et publié est prêt à vendre", () => {
+  const list = launchChecklist(base);
+  expect(list.items.every((item) => item.done)).toBe(true);
+  expect(list).toMatchObject({ done: 5, total: 5, ready: true });
+});
+
+it("chaque point manquant mène à l'endroit où le régler", () => {
+  const list = launchChecklist({
+    ...base,
+    draft: { root: { props: {} }, content: [{ type: "Footer", props: { id: "pied", phone: "" } }] },
+    shippingCount: 0,
+    status: "DRAFT",
+  });
+  expect(list.ready).toBe(false);
+  expect(list.items.filter((item) => !item.done).map((item) => [item.id, item.href])).toEqual([
+    ["product", "/edit/pg1"],
+    ["form", "/edit/pg1"],
+    ["shipping", "/sites/s1/livraison"],
+    ["phone", "/edit/pg1"],
+    ["published", "/edit/pg1"],
+  ]);
+});
+
+it("un produit désactivé ou supprimé ne compte pas", () => {
+  const list = launchChecklist({ ...base, activeProductIds: new Set() });
+  expect(list.items.find((item) => item.id === "product")?.done).toBe(false);
+});
+
+it("un brouillon illisible ne fait pas planter la liste", () => {
+  expect(launchChecklist({ ...base, draft: "n'importe quoi" }).done).toBe(2);
+});

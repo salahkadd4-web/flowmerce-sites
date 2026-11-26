@@ -127,6 +127,28 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
           </p>
           <FieldError id="site-subdomain-error" message={errorOf("subdomain")} />
         </div>
+        <div>
+          <label htmlFor="site-phone" className={LABEL}>
+            Téléphone de la boutique
+          </label>
+          <input
+            id="site-phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={25}
+            placeholder="05 55 12 34 56"
+            disabled={pending}
+            aria-invalid={errorOf("phone") ? true : undefined}
+            aria-describedby={errorOf("phone") ? "site-phone-hint site-phone-error" : "site-phone-hint"}
+            className={FIELD}
+          />
+          <p id="site-phone-hint" className={HINT}>
+            Facultatif. Affiché dans le pied de page : vos clients peuvent vous appeler avant de commander.
+          </p>
+          <FieldError id="site-phone-error" message={errorOf("phone")} />
+        </div>
       </StepPanel>
 
       {/* 2. Modèle */}
