@@ -43,6 +43,8 @@ export const productInputSchema = z
       .max(2)
       .optional(),
     active: z.boolean(),
+    // Catégories du vendeur (lib/categories.ts) ; absent : inchangées à la modification.
+    categoryIds: z.array(z.string().min(1).max(40)).max(10, "10 catégories au plus").optional(),
   })
   .refine((p) => p.comparePrice === null || p.comparePrice > p.price, {
     message: "Le prix barré doit être supérieur au prix",

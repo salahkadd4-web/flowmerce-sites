@@ -15,7 +15,7 @@ export const CONSENT_TEXT =
 /** Ce que le vendeur doit savoir avant de cocher, affiché sous la case. */
 export const CONSENT_DETAILS = [
   "Facultatif : refuser ne change rien à ce que vous pouvez faire sur Flowmerce.",
-  "Seule la structure et le design de ce modèle sont utilisés : sections, mise en page, couleurs, polices, réglages. Vos photos, le nom de votre boutique, vos coordonnées, vos produits et les données de vos clients sont retirés avant tout usage.",
+  "Sont utilisés : la structure, le design et les textes de ce modèle (sections, mise en page, couleurs, polices, réglages, textes commerciaux). Avant tout usage, sont retirés automatiquement : vos photos, le nom de votre boutique, vos coordonnées (téléphone, email, liens, réseaux), vos produits et les avis de vos clients. Ce retrait automatique ne peut pas tout reconnaître : n'écrivez pas d'autres données personnelles dans les textes d'un modèle que vous autorisez.",
   "Vous pouvez retirer votre accord à tout moment. Le modèle est alors exclu des prochaines collectes et des prochaines versions du dataset. Un modèle d'IA déjà entraîné ne peut pas « oublier » un exemple : il ne sera plus utilisé pour les entraînements suivants.",
   "N'autorisez que des modèles dont vous avez les droits sur les textes et le design.",
 ];

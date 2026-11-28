@@ -86,3 +86,24 @@ describe("texte du consentement", () => {
     expect(CONSENT_TEXT).toContain("J'accepte que cette template soit utilisée par Flowmerce");
   });
 });
+
+describe("nettoyage : identité répétée ailleurs dans la page", () => {
+  const page = {
+    root: { props: {} },
+    content: [
+      { type: "Header", props: { id: "h", shopName: "Maison Lina", links: [] } },
+      { type: "Hero", props: { id: "b", title: "<p>Bienvenue chez MAISON LINA</p>", subtitle: "<p>Karim de Oran adore ; appelez le (0555) 12-34-56</p>" } },
+      { type: "Reviews", props: { id: "r", title: "Avis", items: [{ name: "Karim", city: "Oran", rating: 4, text: "x" }] } },
+    ],
+  };
+  const text = JSON.stringify(sanitizeTemplate(page).snapshot);
+
+  it("le nom de la boutique, un prénom ou une ville d'avis ne reste dans aucun texte", () => {
+    expect(text).not.toMatch(/lina|karim|oran/i);
+    expect(text).toContain("[boutique]");
+  });
+
+  it("téléphone avec parenthèses et tirets retiré", () => {
+    expect(text).not.toMatch(/0555|12-34-56/);
+  });
+});

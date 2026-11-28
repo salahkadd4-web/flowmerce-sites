@@ -3,12 +3,14 @@
 import type { Prisma } from "@prisma/client";
 import type { MediaValue } from "@/blocks/shared";
 import { applyRenames, buildVariants, productInputSchema, variantKey, type ProductInput } from "@/lib/product-input";
+import { ownedCategoryIds } from "@/lib/categories";
 import { prisma } from "@/lib/prisma";
 import { frenchErrorMap } from "@/lib/zod-fr";
 
 type SaveResult = { ok: true; productId: string } | { ok: false; field?: string; error: string };
 
 const NOT_FOUND = { ok: false as const, error: "Produit introuvable" };
+const BAD_CATEGORY = { ok: false as const, field: "categoryIds", error: "Catégorie introuvable" };
 
 function parse(input: unknown): { ok: true; data: ProductInput } | { ok: false; field?: string; error: string } {
   const result = productInputSchema.safeParse(input, { errorMap: frenchErrorMap });
@@ -36,11 +38,14 @@ export async function createProductForUser(userId: string, input: unknown): Prom
   const parsed = parse(input);
   if (!parsed.ok) return parsed;
   const { data } = parsed;
+  const categoryIds = await ownedCategoryIds(tenant.id, data.categoryIds ?? []);
+  if (!categoryIds) return BAD_CATEGORY;
 
   const product = await prisma.product.create({
     data: {
       ...productData(data),
       tenantId: tenant.id,
+      categories: { connect: categoryIds.map((id) => ({ id })) },
       variants: {
         create: buildVariants(data.optionAxes).map((options) => ({ options, stock: data.stocks[variantKey(options)] ?? 0 })),
       },
@@ -57,6 +62,8 @@ export async function updateProductForUser(userId: string, productId: string, in
   const parsed = parse(input);
   if (!parsed.ok) return parsed;
   const { data } = parsed;
+  const categoryIds = data.categoryIds === undefined ? undefined : await ownedCategoryIds(existing.tenantId, data.categoryIds);
+  if (categoryIds === null) return BAD_CATEGORY;
 
   // Variantes rapprochées par leur clé, après les renommages demandés : conservées
   // (stock mis à jour, libellé renommé), créées ou supprimées. Les lignes de commande
@@ -77,7 +84,10 @@ export async function updateProductForUser(userId: string, productId: string, in
   const kept = new Set([...current].filter(([key]) => wanted.has(key)).map(([, v]) => v.id));
 
   const operations: Prisma.PrismaPromise<unknown>[] = [
-    prisma.product.update({ where: { id: productId }, data: productData(data) }),
+    prisma.product.update({
+      where: { id: productId },
+      data: { ...productData(data), ...(categoryIds ? { categories: { set: categoryIds.map((id) => ({ id })) } } : {}) },
+    }),
     prisma.variant.deleteMany({
       where: { productId, id: { in: existing.variants.filter((v) => !kept.has(v.id)).map((v) => v.id) } },
     }),
