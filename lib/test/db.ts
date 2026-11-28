@@ -7,11 +7,20 @@ export async function resetDb(): Promise<void> {
   if (!process.env.DATABASE_URL?.includes("_test")) {
     throw new Error("resetDb refuse de vider une base qui n'est pas une base de test");
   }
+  await prisma.aiTrainingAuditLog.deleteMany();
+  await prisma.aiTrainingExport.deleteMany();
+  await prisma.aiTrainingDatasetItem.deleteMany();
+  await prisma.aiTrainingDatasetVersion.deleteMany();
+  await prisma.aiTrainingDataset.deleteMany();
+  await prisma.aiTrainingCandidate.deleteMany();
+  await prisma.templateConsentEvent.deleteMany();
+  await prisma.templateConsent.deleteMany();
   await prisma.orderStatusEvent.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
   await prisma.variant.deleteMany();
   await prisma.product.deleteMany();
+  await prisma.category.deleteMany();
   await prisma.shippingRate.deleteMany();
   await prisma.rateLimit.deleteMany();
   await prisma.pageVersion.deleteMany();

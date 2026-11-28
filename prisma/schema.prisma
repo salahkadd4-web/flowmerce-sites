@@ -38,8 +38,9 @@ model Tenant {
   products          Product[]
   orders            Order[]
   customTemplates   CustomTemplate[]
-  // Accord du vendeur : ses modèles de pages peuvent servir à entraîner le générateur
-  // de modèles (IA). Faux par défaut ; daté quand il est donné, effacé quand il est retiré.
+  categories        Category[]
+  // Ancien accord global (avant le 2026-11-28). Conservé pour l'historique, il ne vaut
+  // PAS consentement pour le dataset IA : seul TemplateConsent (par modèle) compte.
   aiTrainingConsent   Boolean   @default(false)
   aiTrainingConsentAt DateTime?
   createdAt         DateTime @default(now())
@@ -132,10 +133,30 @@ model Product {
   active       Boolean     @default(true)
   variants     Variant[]
   orderItems   OrderItem[]
+  categories   Category[]
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
   @@index([tenantId])
+}
+
+// Catégorie du catalogue d'un vendeur ; parentId : sous-catégorie (un niveau).
+model Category {
+  id        String     @id @default(cuid())
+  tenantId  String
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  name      String
+  slug      String
+  position  Int        @default(0)
+  products  Product[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, parentId])
 }
 
 // Une combinaison des axes du produit ({} sans axe), avec son stock.
@@ -269,13 +290,161 @@ enum OrderStatus {
 // Page enregistrée par le vendeur comme modèle, réutilisable dans l'éditeur et à la
 // création d'un site. Contenu validé par les schémas des blocs (lib/custom-templates.ts).
 model CustomTemplate {
-  id        String   @id @default(cuid())
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  name      String
-  category  String   @default("Autre")
-  data      Json
-  createdAt DateTime @default(now())
+  id          String           @id @default(cuid())
+  tenantId    String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  category    String           @default("Autre")
+  description String           @default("")
+  siteType    SiteType         @default(LANDING)
+  data        Json
+  consent     TemplateConsent?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @default(now()) @updatedAt
 
   @@index([tenantId])
+}
+
+// ───────── Consentement IA, par modèle personnel ─────────
+
+// État actuel du consentement d'un modèle. Absent ou granted = false : le modèle
+// n'entre jamais dans le dataset. textVersion : version du texte accepté (lib/ai/consent-text.ts).
+model TemplateConsent {
+  id          String                 @id @default(cuid())
+  tenantId    String
+  templateId  String                 @unique
+  template    CustomTemplate         @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  granted     Boolean                @default(false)
+  grantedAt   DateTime?
+  withdrawnAt DateTime?
+  textVersion String
+  purpose     String
+  events      TemplateConsentEvent[]
+  updatedAt   DateTime               @updatedAt
+
+  @@index([tenantId])
+  @@index([granted])
+}
+
+// Historique : chaque accord et chaque retrait, jamais modifié. Les identifiants sont
+// recopiés pour survivre à la suppression du modèle (consentId devient null).
+model TemplateConsentEvent {
+  id          String           @id @default(cuid())
+  consentId   String?
+  consent     TemplateConsent? @relation(fields: [consentId], references: [id], onDelete: SetNull)
+  tenantId    String
+  templateId  String
+  action      ConsentAction
+  textVersion String
+  purpose     String
+  actor       String
+  at          DateTime         @default(now())
+
+  @@index([tenantId, at])
+  @@index([templateId, at])
+}
+
+enum ConsentAction {
+  GRANT
+  WITHDRAW
+}
+
+// ───────── Dataset IA (séparé des données opérationnelles) ─────────
+// Aucune clé étrangère vers les tables des boutiques : identifiants recopiés seulement.
+
+// Copie nettoyée d'un modèle autorisé, à une version précise (contentHash).
+model AiTrainingCandidate {
+  id                 String                  @id @default(cuid())
+  sourceTemplateId   String
+  sourceTenantId     String
+  contentHash        String
+  snapshot           Json // configuration nettoyée (lib/ai/sanitize.ts)
+  metadata           Json // secteur, type, style, structure, complexité
+  consentTextVersion String
+  status             AiCandidateStatus       @default(ELIGIBLE)
+  excludedAt         DateTime?
+  excludedReason     String?
+  items              AiTrainingDatasetItem[]
+  createdAt          DateTime                @default(now())
+
+  @@unique([sourceTemplateId, contentHash])
+  @@index([status])
+  @@index([sourceTenantId])
+}
+
+enum AiCandidateStatus {
+  ELIGIBLE
+  EXCLUDED
+}
+
+model AiTrainingDataset {
+  id        String                     @id @default(cuid())
+  name      String                     @unique
+  purpose   String
+  versions  AiTrainingDatasetVersion[]
+  createdAt DateTime                   @default(now())
+}
+
+model AiTrainingDatasetVersion {
+  id        String                  @id @default(cuid())
+  datasetId String
+  dataset   AiTrainingDataset       @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  version   Int
+  itemCount Int
+  // Un élément retiré après coup : la version doit être régénérée avant tout entraînement.
+  stale     Boolean                 @default(false)
+  items     AiTrainingDatasetItem[]
+  exports   AiTrainingExport[]
+  createdAt DateTime                @default(now())
+
+  @@unique([datasetId, version])
+}
+
+model AiTrainingDatasetItem {
+  id          String                   @id @default(cuid())
+  versionId   String
+  version     AiTrainingDatasetVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   AiTrainingCandidate      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, candidateId])
+  @@index([candidateId])
+}
+
+// Export d'une version : demandé (QUEUED), puis traité à part (commande npm run ai:dataset).
+model AiTrainingExport {
+  id          String                   @id @default(cuid())
+  versionId   String
+  version     AiTrainingDatasetVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  status      AiExportStatus           @default(QUEUED)
+  itemCount   Int                      @default(0)
+  location    String?
+  error       String?
+  requestedBy String
+  requestedAt DateTime                 @default(now())
+  completedAt DateTime?
+
+  @@index([status])
+}
+
+enum AiExportStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+model AiTrainingAuditLog {
+  id          String   @id @default(cuid())
+  action      String // consent.grant, consent.withdraw, candidate.collect, candidate.exclude, version.build, export.done…
+  tenantId    String?
+  templateId  String?
+  candidateId String?
+  versionId   String?
+  exportId    String?
+  detail      Json?
+  at          DateTime @default(now())
+
+  @@index([action, at])
+  @@index([templateId])
 }
