@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Package, Plus } from "lucide-react";
-import { BTN_PRIMARY, Card, EmptyState, FOCUS, PageHeader } from "@/components/dashboard/ui";
+import { BTN_GHOST, BTN_PRIMARY, Card, EmptyState, FOCUS, PageHeader } from "@/components/dashboard/ui";
 import { auth } from "@/lib/auth";
 import { formatDA } from "@/lib/money";
 import { listProductsForOwner } from "@/lib/products";
@@ -24,7 +24,14 @@ export default async function ProductsPage() {
       <PageHeader
         title="Produits"
         subtitle={`${products.length} produit${products.length !== 1 ? "s" : ""}.`}
-        action={products.length > 0 && create("Nouveau produit")}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/produits/categories" className={BTN_GHOST}>
+              Catégories
+            </Link>
+            {products.length > 0 && create("Nouveau produit")}
+          </div>
+        }
       />
 
       {products.length === 0 ? (

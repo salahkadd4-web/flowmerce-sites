@@ -3,6 +3,7 @@
 // Formulaire produit — même écriture que « Créer un site » (libellé, aide et
 // erreur sous le champ, bouton principal avec état d'envoi).
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { AlertTriangle, Loader2, Plus, Trash2, X } from "lucide-react";
 import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, HINT, LABEL, Notice } from "@/components/dashboard/ui";
@@ -21,11 +22,16 @@ export type ProductFormValues = {
   optionAxes: { name: string; values: string[] }[];
   stocks: Record<string, number>;
   active: boolean;
+  categoryIds: string[];
 };
+
+/** Catégories du vendeur proposées dans le formulaire (lib/categories.ts). */
+export type CategoryOption = { id: string; name: string; children: { id: string; name: string }[] };
 
 const toNumber = (value: string) => (value.trim() === "" ? null : Number(value));
 
-export function ProductForm({ productId, initial }: { productId: string | null; initial: ProductFormValues }) {
+export function ProductForm({ productId, initial, categories = [] }: { productId: string | null; initial: ProductFormValues; categories?: CategoryOption[] }) {
+  const [categoryIds, setCategoryIds] = useState<string[]>(initial.categoryIds);
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [price, setPrice] = useState(initial.price?.toString() ?? "");
@@ -76,6 +82,7 @@ export function ProductForm({ productId, initial }: { productId: string | null; 
       // faites pendant l'édition ne sont pas effacées.
       ...(productId ? { stocksLoaded: initial.stocks } : {}),
       active,
+      categoryIds,
     };
     startTransition(async () => {
       const result = await saveProduct(productId, input);
@@ -237,6 +244,33 @@ export function ProductForm({ productId, initial }: { productId: string | null; 
         {errorFor("stocks")}
       </div>
 
+      <fieldset className="flex flex-col gap-2">
+        <legend className={LABEL}>Catégories</legend>
+        {categories.length === 0 ? (
+          <p className={`${HINT} mt-0`}>
+            Aucune catégorie pour l&apos;instant.{" "}
+            <Link href="/produits/categories" className="font-semibold text-brand-ink hover:underline">
+              Créer des catégories
+            </Link>{" "}
+            pour ranger le catalogue de votre boutique.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2 rounded-control border border-line p-3">
+            {categories.map((category) => (
+              <div key={category.id} className="flex flex-col gap-1.5">
+                <CategoryCheck id={category.id} name={category.name} checked={categoryIds} onChange={setCategoryIds} disabled={pending} />
+                {category.children.map((child) => (
+                  <div key={child.id} className="ps-6">
+                    <CategoryCheck id={child.id} name={child.name} checked={categoryIds} onChange={setCategoryIds} disabled={pending} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+        {errorFor("categoryIds")}
+      </fieldset>
+
       <label className="flex items-center gap-2.5 text-[14px] text-ink">
         <input type="checkbox" checked={active} disabled={pending} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-brand" />
         Produit actif (visible sur les pages qui l&apos;utilisent)
@@ -249,5 +283,32 @@ export function ProductForm({ productId, initial }: { productId: string | null; 
         </button>
       </div>
     </form>
+  );
+}
+
+function CategoryCheck({
+  id,
+  name,
+  checked,
+  onChange,
+  disabled,
+}: {
+  id: string;
+  name: string;
+  checked: string[];
+  onChange: (ids: string[]) => void;
+  disabled: boolean;
+}) {
+  return (
+    <label className="flex items-center gap-2.5 text-[14px] text-ink">
+      <input
+        type="checkbox"
+        checked={checked.includes(id)}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked ? [...checked, id] : checked.filter((value) => value !== id))}
+        className="size-4 accent-brand"
+      />
+      {name}
+    </label>
   );
 }

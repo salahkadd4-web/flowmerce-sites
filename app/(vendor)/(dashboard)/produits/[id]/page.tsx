@@ -3,6 +3,8 @@ import { Card, PageHeader } from "@/components/dashboard/ui";
 import { auth } from "@/lib/auth";
 import { toPublicProduct, variantKey } from "@/lib/product-input";
 import { findOwnedProduct } from "@/lib/products";
+import { listCategoriesForUser } from "@/lib/categories";
+import { prisma } from "@/lib/prisma";
 import { ProductForm } from "../ProductForm";
 
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,6 +15,10 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
   // toPublicProduct valide images et options ; le stock exact vient des variantes.
   const { images, optionAxes } = toPublicProduct(product);
+  const [categories, linked] = await Promise.all([
+    listCategoriesForUser(session!.user!.id),
+    prisma.product.findUnique({ where: { id: product.id }, select: { categories: { select: { id: true } } } }),
+  ]);
   const stocks = Object.fromEntries(product.variants.map((v) => [variantKey(v.options as Record<string, string>), v.stock]));
 
   return (
@@ -30,7 +36,9 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
             optionAxes,
             stocks,
             active: product.active,
+            categoryIds: linked?.categories.map((c) => c.id) ?? [],
           }}
+          categories={categories}
         />
       </Card>
     </div>
