@@ -8,7 +8,9 @@ import { notFound, redirect } from "next/navigation";
 import { puckConfig } from "@/blocks/puck.config";
 import { PUBLIC_FIELD_TRANSFORMS } from "@/blocks/render-transforms";
 import { auth } from "@/lib/auth";
-import { demoPage } from "@/lib/template-demo";
+import { demoPage, personalDemoTemplate } from "@/lib/template-demo";
+import { customTemplateForUser } from "@/lib/custom-templates";
+import { prisma } from "@/lib/prisma";
 import { libraryTemplate } from "@/templates/library";
 import { DemoLinks } from "./DemoLinks";
 
@@ -18,7 +20,13 @@ export default async function TemplateDemoPage({ params }: { params: Promise<{ i
   const session = await auth();
   if (!session?.user) redirect("/login");
   const { id, path = [] } = await params;
-  const template = libraryTemplate(id);
+  // Modèle personnel : son contenu revalidé, pour son seul propriétaire.
+  let template = libraryTemplate(id);
+  if (!template && id.startsWith("perso-")) {
+    const row = await prisma.customTemplate.findFirst({ where: { id: id.slice(6), tenant: { ownerUserId: session.user.id } }, select: { id: true, name: true, siteType: true } });
+    const content = row ? await customTemplateForUser(session.user.id, row.id) : null;
+    if (row && content) template = personalDemoTemplate({ ...row, content });
+  }
   const page = template ? demoPage(template, path) : null;
   if (!template || !page) notFound();
   const lang = page.content.root.props.lang ?? "fr";

@@ -7,9 +7,8 @@ import { assertDashboardHost } from "@/lib/dashboard-host";
 import { env } from "@/lib/env";
 import { listPageVersionsForUser, pageVersionForUser, publishPageForUser, saveDraftForUser, type PageVersionCard } from "@/lib/pages";
 import { forgetUnknownHost, siteHostTag, sitePagesTag, siteTag } from "@/lib/tenant";
-import { aiTrainingConsentOf, setAiTrainingConsent } from "@/lib/ai-consent";
 import { customTemplateForUser, deleteCustomTemplate, listCustomTemplates, saveCustomTemplate } from "@/lib/custom-templates";
-import { templateById, TEMPLATES, templateData } from "@/templates";
+import { ALL_TEMPLATES, siteTypeOf, templateById, templateData } from "@/templates";
 import { isPageLang } from "@/blocks/i18n";
 
 export type EditorActionResult = { ok: true } | { ok: false; error: string };
@@ -58,12 +57,14 @@ export type TemplateCardData = {
   description: string;
   preview: string | null;
   cover?: { image: string | null; color: string | null; title: string };
+  siteType: "LANDING" | "STORE";
+  /** Modèle personnel : son consentement IA est-il accordé ? */
+  aiConsent?: boolean;
 };
 
 export type TemplatesState = {
   flowmerce: TemplateCardData[];
   mine: TemplateCardData[];
-  consent: { consent: boolean; at: string | null };
 };
 
 const SESSION_EXPIRED = "Votre session a expiré. Reconnectez-vous.";
@@ -71,13 +72,21 @@ const SESSION_EXPIRED = "Votre session a expiré. Reconnectez-vous.";
 export async function listTemplates(): Promise<{ ok: true; state: TemplatesState } | { ok: false; error: string }> {
   const userId = await currentUserId();
   if (!userId) return { ok: false, error: SESSION_EXPIRED };
-  const [mine, consent] = await Promise.all([listCustomTemplates(userId), aiTrainingConsentOf(userId)]);
+  const mine = await listCustomTemplates(userId);
   return {
     ok: true,
     state: {
-      flowmerce: TEMPLATES.map((t) => ({ ref: t.id, name: t.name, category: t.category, description: t.description, preview: t.preview })),
-      mine: mine.map((t) => ({ ref: `perso:${t.id}`, name: t.name, category: t.category, description: "Votre modèle", preview: null, cover: t.cover })),
-      consent: { consent: consent.consent, at: consent.at?.toISOString() ?? null },
+      flowmerce: ALL_TEMPLATES.map((t) => ({ ref: t.id, name: t.name, category: t.category, description: t.description, preview: t.preview, cover: t.cover, siteType: siteTypeOf(t) })),
+      mine: mine.map((t) => ({
+        ref: `perso:${t.id}`,
+        name: t.name,
+        category: t.category,
+        description: t.description || "Votre modèle",
+        preview: null,
+        cover: t.cover,
+        siteType: t.siteType,
+        aiConsent: t.consent.granted,
+      })),
     },
   };
 }
@@ -93,10 +102,22 @@ export async function loadTemplate(ref: unknown, lang?: unknown): Promise<{ ok: 
   return data ? { ok: true, data } : { ok: false, error: "Modèle introuvable" };
 }
 
-export async function saveAsTemplate(name: unknown, category: unknown, data: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function saveAsTemplate(
+  name: unknown,
+  category: unknown,
+  data: unknown,
+  options: { description?: unknown; siteType?: unknown; aiConsent?: unknown } = {},
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const userId = await currentUserId();
+  const session = await auth();
   if (!userId) return { ok: false, error: SESSION_EXPIRED };
-  const result = await saveCustomTemplate(userId, name, category, data);
+  const result = await saveCustomTemplate(userId, name, category, data, {
+    description: options.description,
+    siteType: options.siteType,
+    // Seul un vrai « true » vaut accord : jamais par défaut.
+    aiConsent: options.aiConsent === true,
+    actor: session?.user?.email ?? userId,
+  });
   return result.ok ? { ok: true } : result;
 }
 
@@ -106,12 +127,6 @@ export async function deleteTemplate(ref: unknown): Promise<{ ok: boolean }> {
   return { ok: await deleteCustomTemplate(userId, ref.slice(6)) };
 }
 
-export async function setTemplateConsent(consent: unknown): Promise<{ ok: boolean }> {
-  const userId = await currentUserId();
-  if (!userId || typeof consent !== "boolean") return { ok: false };
-  await setAiTrainingConsent(userId, consent);
-  return { ok: true };
-}
 
 export type VersionCardData = Omit<PageVersionCard, "publishedAt"> & { publishedAt: string };
 

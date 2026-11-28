@@ -14,6 +14,9 @@ export default async function NewSitePage({ searchParams }: { searchParams: Prom
   // Modèles du vendeur après ceux de Flowmerce (le layout du tableau de bord garantit la session).
   const session = await auth();
   const mine = session?.user ? await listCustomTemplates(session.user.id) : [];
+  // Modèle personnel choisi dans « Mes modèles » (« perso:<id> ») : seulement s'il est au vendeur.
+  const mineRow = modele?.startsWith("perso:") ? mine.find((t) => `perso:${t.id}` === modele) : undefined;
+  const chosenMine = mineRow ? { ref: `perso:${mineRow.id}`, siteType: mineRow.siteType } : undefined;
   return (
     <div className="w-full max-w-5xl p-5 sm:p-10">
       <PageHeader
@@ -25,8 +28,8 @@ export default async function NewSitePage({ searchParams }: { searchParams: Prom
           rootDomain={env.SITES_ROOT_DOMAIN}
           protocol={env.SITES_PROTOCOL}
           port={env.SITES_PORT}
-          initialTemplateId={chosen?.id}
-          initialSiteType={chosen ? siteTypeOf(chosen) : undefined}
+          initialTemplateId={chosen?.id ?? chosenMine?.ref}
+          initialSiteType={chosen ? siteTypeOf(chosen) : chosenMine?.siteType}
           // Le contenu des modèles reste sur le serveur : le formulaire n'en reçoit que la carte.
           templates={[
             ...ALL_TEMPLATES.map((t) => ({ id: t.id, name: t.name, category: t.category, description: t.description, preview: t.preview, cover: t.cover, siteType: siteTypeOf(t) })),

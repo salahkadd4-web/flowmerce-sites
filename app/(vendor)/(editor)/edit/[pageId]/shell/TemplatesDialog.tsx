@@ -1,22 +1,22 @@
 "use client";
 
-// Fenêtre « Modèles » de l'éditeur : appliquer un modèle Flowmerce ou un des siens
-// à la page (après confirmation ; Ctrl+Z revient en arrière), enregistrer la page
-// comme modèle personnel, supprimer un modèle personnel, et donner ou retirer
-// l'accord pour l'entraînement du générateur de modèles (IA).
+// Fenêtre « Modèles » de l'éditeur : appliquer un modèle Flowmerce (recherche et type)
+// ou un des siens à la page (après confirmation ; Ctrl+Z revient en arrière),
+// enregistrer la page comme modèle personnel (description, type, consentement IA
+// facultatif et décoché), supprimer un modèle personnel.
 
 import { useGetPuck, type Data } from "@puckeditor/core";
-import { Check, Loader2, Save, Trash2, X } from "lucide-react";
+import { Check, ExternalLink, Loader2, Save, Search, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, FOCUS, HINT, LABEL } from "@/components/dashboard/ui";
+import { ConsentCheckbox } from "@/components/templates/ConsentCheckbox";
 import { TemplatePreview } from "@/components/templates/TemplatePreview";
-import { deleteTemplate, listTemplates, loadTemplate, saveAsTemplate, setTemplateConsent, type TemplateCardData, type TemplatesState } from "../actions";
+import { deleteTemplate, listTemplates, loadTemplate, saveAsTemplate, type TemplateCardData, type TemplatesState } from "../actions";
 import { applyTemplate } from "./apply-template";
 
 type Props = { open: boolean; siteName: string; onClose: () => void };
 
-const CATEGORIES = ["Vêtements", "Chaussures", "Cosmétique", "Montres & accessoires", "Maison & cuisine", "Autre"];
-const DATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const CATEGORIES = ["Mode", "Chaussures", "Beauté", "Bijoux & montres", "Maison", "Électronique", "Alimentation", "Sport", "Autre"];
 
 export function TemplatesDialog({ open, siteName, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -125,7 +125,7 @@ export function TemplatesDialog({ open, siteName, onClose }: Props) {
             </p>
           ) : (
             <>
-              <CardGroup title="Modèles Flowmerce" cards={state.flowmerce} onPick={setConfirming} />
+              <FlowmerceTemplates cards={state.flowmerce} onPick={setConfirming} />
               <section aria-labelledby="mine-title" className="flex flex-col gap-3">
                 <h3 id="mine-title" className="text-[13px] font-bold tracking-wide text-faint uppercase">
                   Mes modèles
@@ -137,7 +137,10 @@ export function TemplatesDialog({ open, siteName, onClose }: Props) {
                 )}
                 <SaveForm onSaved={refresh} />
               </section>
-              <ConsentBox consent={state.consent} onChange={refresh} />
+              <a href="/parametres/donnees-ia" target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-brand-ink hover:underline ${FOCUS}`}>
+                Gérer le consentement IA de mes modèles
+                <ExternalLink size={13} aria-hidden />
+              </a>
             </>
           )}
         </div>
@@ -146,11 +149,41 @@ export function TemplatesDialog({ open, siteName, onClose }: Props) {
   );
 }
 
-function CardGroup({ title, cards, onPick }: { title: string; cards: TemplateCardData[]; onPick: (card: TemplateCardData) => void }) {
+const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function FlowmerceTemplates({ cards, onPick }: { cards: TemplateCardData[]; onPick: (card: TemplateCardData) => void }) {
+  const [type, setType] = useState<"LANDING" | "STORE">("LANDING");
+  const [query, setQuery] = useState("");
+  const q = fold(query.trim());
+  const shown = cards.filter((card) => card.siteType === type && (q === "" || fold(`${card.name} ${card.category}`).includes(q)));
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[13px] font-bold tracking-wide text-faint uppercase">{title}</h3>
-      <CardGrid cards={cards} onPick={onPick} />
+      <h3 className="text-[13px] font-bold tracking-wide text-faint uppercase">Modèles Flowmerce</h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label="Type de site" className="flex gap-1 rounded-control border border-line p-1">
+          {(["LANDING", "STORE"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={type === value}
+              onClick={() => setType(value)}
+              className={`rounded-control px-3 py-1.5 text-[13px] font-semibold ${FOCUS} ${type === value ? "bg-brand-soft text-brand-ink" : "text-body"}`}
+            >
+              {value === "LANDING" ? "Landing pages" : "Boutiques"}
+            </button>
+          ))}
+        </div>
+        <label className="relative min-w-48 flex-1">
+          <span className="sr-only">Rechercher un modèle</span>
+          <Search size={15} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Secteur ou nom" className={`${FIELD} ps-9`} />
+        </label>
+        <span className="text-[12px] text-body" aria-live="polite">
+          {shown.length} modèle{shown.length > 1 ? "s" : ""}
+        </span>
+      </div>
+      <CardGrid cards={shown} onPick={onPick} />
     </section>
   );
 }
@@ -195,6 +228,10 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
   const id = useId();
   const [name, setName] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
+  const [description, setDescription] = useState("");
+  const [siteType, setSiteType] = useState<"LANDING" | "STORE">("LANDING");
+  // Jamais cochée d'avance : l'accord se donne modèle par modèle.
+  const [aiConsent, setAiConsent] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
@@ -204,13 +241,15 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
     setPending(true);
     setError("");
     setSaved(false);
-    const result = await saveAsTemplate(name, category, getPuck().appState.data).catch(() => ({ ok: false as const, error: "Le serveur ne répond pas. Réessayez." }));
+    const result = await saveAsTemplate(name, category, getPuck().appState.data, { description, siteType, aiConsent }).catch(() => ({ ok: false as const, error: "Le serveur ne répond pas. Réessayez." }));
     setPending(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
     setName("");
+    setDescription("");
+    setAiConsent(false);
     setSaved(true);
     await onSaved();
   };
@@ -249,6 +288,26 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
           Enregistrer
         </button>
       </div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div>
+          <label htmlFor={`${id}-description`} className={LABEL}>
+            Description (facultatif)
+          </label>
+          <textarea id={`${id}-description`} value={description} maxLength={300} rows={2} onChange={(e) => setDescription(e.target.value)} className={FIELD} placeholder="Couleurs, style, pour quel produit…" />
+        </div>
+        <fieldset className="m-0 border-0 p-0">
+          <legend className={LABEL}>Type</legend>
+          <div className="flex flex-col gap-1.5 text-[14px] text-ink">
+            {(["LANDING", "STORE"] as const).map((value) => (
+              <label key={value} className="flex items-center gap-2">
+                <input type="radio" name={`${id}-type`} checked={siteType === value} onChange={() => setSiteType(value)} className="accent-brand" />
+                {value === "LANDING" ? "Landing page" : "Boutique"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <ConsentCheckbox checked={aiConsent} onChange={setAiConsent} disabled={pending} />
       {error && (
         <p id={`${id}-error`} role="alert" className={FIELD_ERROR}>
           {error}
@@ -260,61 +319,5 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
         </p>
       )}
     </form>
-  );
-}
-
-function ConsentBox({ consent, onChange }: { consent: TemplatesState["consent"]; onChange: () => Promise<void> }) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  // La case suit le clic tout de suite ; l'état du serveur la confirme ensuite.
-  const [checked, setChecked] = useState(consent.consent);
-  const [shown, setShown] = useState(consent.consent);
-  if (shown !== consent.consent) {
-    setShown(consent.consent);
-    setChecked(consent.consent);
-  }
-  return (
-    <div className="flex items-start gap-3 rounded-card border border-line p-4">
-      <input
-        id="templates-ai-consent"
-        type="checkbox"
-        checked={checked}
-        disabled={pending}
-        aria-describedby={error ? "templates-ai-consent-hint templates-ai-consent-error" : "templates-ai-consent-hint"}
-        onChange={async (e) => {
-          const wanted = e.target.checked;
-          setChecked(wanted);
-          setError("");
-          setPending(true);
-          try {
-            const result = await setTemplateConsent(wanted);
-            if (!result.ok) throw new Error();
-            await onChange();
-          } catch {
-            // Échec : la case revient à ce qui est réellement enregistré, et le vendeur le sait.
-            setChecked(consent.consent);
-            setError(wanted ? "L'accord n'a pas pu être enregistré. Réessayez." : "Le retrait n'a pas pu être enregistré : votre accord est toujours actif. Réessayez.");
-          } finally {
-            setPending(false);
-          }
-        }}
-        className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"
-      />
-      <div>
-        <label htmlFor="templates-ai-consent" className="cursor-pointer text-[14px] font-semibold text-ink">
-          J&apos;accepte que mes modèles de pages servent à améliorer le générateur de modèles de Flowmerce
-        </label>
-        <p id="templates-ai-consent-hint" className={HINT}>
-          {consent.consent && consent.at
-            ? `Accord donné le ${DATE.format(new Date(consent.at))}. Décochez pour le retirer.`
-            : "Facultatif. Vos commandes et les coordonnées de vos clients n'en font jamais partie. Vous pouvez retirer cet accord à tout moment."}
-        </p>
-        {error && (
-          <p id="templates-ai-consent-error" role="alert" className={FIELD_ERROR}>
-            {error}
-          </p>
-        )}
-      </div>
-    </div>
   );
 }

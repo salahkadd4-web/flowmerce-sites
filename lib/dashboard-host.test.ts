@@ -43,4 +43,30 @@ describe("assertDashboardHost", () => {
     const missing = actions.filter((file) => !readFileSync(file, "utf8").includes("assertDashboardHost("));
     expect(missing.map((file) => path.relative(root, file))).toEqual([]);
   });
+
+  it("chaque action exportée passe par la garde, directement ou par une fonction qui l'appelle", () => {
+    const root = path.resolve(__dirname, "..", "app", "(vendor)");
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir)) {
+        const full = path.join(dir, entry);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (entry === "actions.ts") files.push(full);
+      }
+    };
+    walk(root);
+    const unguarded: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      // Corps de chaque fonction : du mot « function » au suivant.
+      const parts = source.split(/(?=^(?:export )?(?:async )?function )/m).filter((part) => /^(?:export )?(?:async )?function /.test(part));
+      const helpers = parts.filter((part) => part.includes("assertDashboardHost(")).map((part) => /function (\w+)/.exec(part)![1]);
+      for (const part of parts.filter((p) => p.startsWith("export async function"))) {
+        const name = /function (\w+)/.exec(part)![1];
+        const guarded = part.includes("assertDashboardHost(") || helpers.some((helper) => helper !== name && new RegExp(`\\b${helper}\\(`).test(part));
+        if (!guarded) unguarded.push(`${path.relative(root, file)} → ${name}`);
+      }
+    }
+    expect(unguarded).toEqual([]);
+  });
 });

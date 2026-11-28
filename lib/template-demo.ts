@@ -13,7 +13,7 @@ import type { PublicProduct } from "@/lib/product-input";
 import { cartPageContent, cataloguePageContent, productPageContent } from "@/lib/product-page";
 import type { StorefrontMetadata } from "@/lib/storefront";
 import { slugifySubdomain } from "@/lib/subdomain";
-import type { LibraryTemplate } from "@/templates/library";
+import { libraryTemplate, type LibraryTemplate } from "@/templates/library";
 
 const PAGES: Record<string, PageKind> = {
   "a-propos": "about",
@@ -50,6 +50,16 @@ function withDemoOffer(content: PageContent): PageContent {
 }
 
 export type DemoPage = { content: PageContent; metadata: StorefrontMetadata };
+
+/**
+ * Modèle personnel présenté comme un modèle de la bibliothèque : son propre contenu
+ * (dans sa langue), avec les produits de démonstration génériques.
+ */
+export function personalDemoTemplate(row: { id: string; name: string; siteType: "LANDING" | "STORE"; content: unknown }): LibraryTemplate {
+  const generic = libraryTemplate(row.siteType === "STORE" ? "bq-generaliste-1" : "lp-generaliste-1")!;
+  const content = row.content as ReturnType<LibraryTemplate["build"]>;
+  return { ...generic, id: `perso-${row.id}`, name: row.name, siteType: row.siteType, build: () => content, photo: null };
+}
 
 /** Page de la démonstration à l'adresse `path` ("" : accueil), ou null si elle n'existe pas. */
 export function demoPage(template: LibraryTemplate, path: string[], lang: PageLang = "fr"): DemoPage | null {
