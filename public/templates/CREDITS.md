@@ -30,6 +30,9 @@ obligation de citer l'auteur : <https://pixabay.com/service/license-summary/>. E
 visage, puis recadrées (bannière 1280 × 800, ambiance 720 × 900, produits 800 × 800) et
 converties en WebP.
 
+Les captures `apercus/<modèle>.webp` (cartes des modèles) se refont avec
+`npm run templates:previews`, serveur de dev démarré.
+
 | Fichier | Photo d'origine |
 |---|---|
 | `lib-alimentation/banniere.webp` | <https://pixabay.com/photos/honey-jars-harvest-bees-garden-352205/> (PollyDot) |

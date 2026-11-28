@@ -52,6 +52,7 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, initialTemp
   const [state, action, pending] = useActionState<CreateSiteState, FormData>(createSite, {});
   const [step, setStep] = useState(0);
   const [blocker, setBlocker] = useState("");
+  const [blockerAt, setBlockerAt] = useState<"top" | "bottom">("bottom");
   const [name, setName] = useState("");
   const [subdomain, setSubdomain] = useState("");
   // Le sous-domaine suit le nom tant que le vendeur ne l'a pas modifié lui-même.
@@ -82,11 +83,47 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, initialTemp
   const errorOf = (field: CreateSiteField) => (state.field === field ? state.error : undefined);
   const address = siteUrl(subdomain || "votre-boutique", { rootDomain, protocol, port }).replace(/^https?:\/\//, "");
 
-  const next = () => {
+  const next = (where: "top" | "bottom") => {
     const reason = stepBlocker(step, { name, subdomain });
     setBlocker(reason ?? "");
+    setBlockerAt(where);
     if (!reason) setStep((current) => Math.min(current + 1, LAST_STEP));
   };
+
+  // Mêmes boutons en haut et en bas : pas besoin de descendre sous la liste des modèles.
+  const actions = (where: "top" | "bottom") => (
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${where === "top" ? "border-b border-line pb-5" : "border-t border-line pt-5"}`}>
+      {step > 0 ? (
+        <button type="button" className={BTN_GHOST} disabled={pending} onClick={() => setStep(step - 1)}>
+          <ArrowLeft size={15} aria-hidden />
+          Retour
+        </button>
+      ) : (
+        <span />
+      )}
+      {/* Clés distinctes : sans elles, React changerait le même bouton en bouton
+          d'envoi pendant le clic sur « Continuer », et le formulaire partirait. */}
+      {step < LAST_STEP ? (
+        <button key={`next-${where}`} type="button" className={BTN_PRIMARY} onClick={() => next(where)}>
+          Continuer
+          <ArrowRight size={15} aria-hidden />
+        </button>
+      ) : (
+        <button key={`submit-${where}`} type="submit" disabled={pending} className={BTN_PRIMARY}>
+          {pending && <Loader2 size={15} className="animate-spin" aria-hidden />}
+          {pending ? "Création" : "Créer mon site"}
+        </button>
+      )}
+    </div>
+  );
+
+  // Ce qui manque pour continuer, à côté du bouton utilisé.
+  const blockerAlert = (where: "top" | "bottom") =>
+    blocker && blockerAt === where ? (
+      <p role="alert" className={FIELD_ERROR}>
+        {blocker}
+      </p>
+    ) : null;
 
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
@@ -105,6 +142,9 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, initialTemp
           );
         })}
       </ol>
+
+      {actions("top")}
+      {blockerAlert("top")}
 
       {/* 1. Boutique */}
       <StepPanel shown={step === 0} title="Votre boutique" hint="Le nom s'affiche dans le pied de page et l'onglet du navigateur.">
@@ -353,35 +393,8 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, initialTemp
           {state.error}
         </p>
       )}
-      {blocker && (
-        <p role="alert" className={FIELD_ERROR}>
-          {blocker}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-        {step > 0 ? (
-          <button type="button" className={BTN_GHOST} disabled={pending} onClick={() => setStep(step - 1)}>
-            <ArrowLeft size={15} aria-hidden />
-            Retour
-          </button>
-        ) : (
-          <span />
-        )}
-        {/* Clés distinctes : sans elles, React changerait le même bouton en bouton
-            d'envoi pendant le clic sur « Continuer », et le formulaire partirait. */}
-        {step < LAST_STEP ? (
-          <button key="next" type="button" className={BTN_PRIMARY} onClick={next}>
-            Continuer
-            <ArrowRight size={15} aria-hidden />
-          </button>
-        ) : (
-          <button key="submit" type="submit" disabled={pending} className={BTN_PRIMARY}>
-            {pending && <Loader2 size={15} className="animate-spin" aria-hidden />}
-            {pending ? "Création" : "Créer mon site"}
-          </button>
-        )}
-      </div>
+      {blockerAlert("bottom")}
+      {actions("bottom")}
     </form>
   );
 }
