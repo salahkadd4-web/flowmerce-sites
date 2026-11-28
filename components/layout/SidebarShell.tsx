@@ -80,8 +80,12 @@ export function SidebarShell({
         {/* `min-h-0` est indispensable : un élément flex garde `min-height: auto`
             par défaut, donc `flex-1` seul le laisse grandir à la hauteur de son
             contenu au lieu de défiler. Combiné à l'`overflow-hidden` de la
-            coquille, le débordement devenait invisible et inatteignable. */}
-        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+            coquille, le débordement devenait invisible et inatteignable.
+            `relative` : les éléments « absolute » des pages (textes pour lecteurs
+            d'écran, sr-only) se placent dans cette zone et défilent avec elle ; sans
+            lui, ils se plaçaient par rapport au document et l'allongeaient (seconde
+            barre de défilement, zone blanche sous la page). */}
+        <main className="relative min-h-0 flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
   );
