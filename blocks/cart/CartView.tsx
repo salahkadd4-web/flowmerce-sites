@@ -4,7 +4,8 @@
 // la livraison pour tout le panier. Le panier est vidé une fois la commande reçue.
 
 import Image from "next/image";
-import { ImageOff, Trash2 } from "lucide-react";
+import { AlertTriangle, ImageOff, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { BUYER_TEXT, type PageLang } from "@/blocks/i18n";
 import { OrderForm } from "@/blocks/order-form/OrderForm";
 import { MAX_QUANTITY } from "@/blocks/order-form/totals";
@@ -21,6 +22,40 @@ const STEP =
 export function CartView({ shipping, lang = "fr" }: Props) {
   const t = BUYER_TEXT[lang];
   const [lines, updateCart] = useCart();
+  // Articles retirés ou épuisés depuis leur ajout, d'après le serveur (prix et noms mis à jour).
+  const [unavailable, setUnavailable] = useState<Set<string>>(new Set());
+  const key = lines.map((line) => line.variantId).join(",");
+
+  useEffect(() => {
+    if (key === "") return;
+    let cancelled = false;
+    const wanted = key.split(",");
+    fetch("/api/orders/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lines: lines.filter((l) => wanted.includes(l.variantId)).map(({ productId, variantId }) => ({ productId, variantId })) }),
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json: { lines?: { variantId: string; available: boolean; price?: number; name?: string }[] } | null) => {
+        if (cancelled || !json?.lines) return;
+        const states = new Map(json.lines.map((line) => [line.variantId, line]));
+        setUnavailable(new Set(json.lines.filter((line) => !line.available).map((line) => line.variantId)));
+        updateCart((current) =>
+          current.map((line) => {
+            const state = states.get(line.variantId);
+            return state?.price !== undefined && (state.price !== line.price || state.name !== line.name) ? { ...line, price: state.price, name: state.name ?? line.name } : line;
+          }),
+        );
+      })
+      .catch(() => {
+        // Réseau coupé : la commande revérifiera tout.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Seulement quand les articles changent (pas les quantités).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   return (
     <section className="px-4 py-10">
@@ -65,6 +100,12 @@ export function CartView({ shipping, lang = "fr" }: Props) {
                       </div>
                       <p className="shrink-0 font-bold text-ink">{formatDA(line.price * line.quantity, lang)}</p>
                     </div>
+                    {unavailable.has(line.variantId) && (
+                      <p role="alert" className="flex items-center gap-1.5 text-[13px] font-semibold text-red-700">
+                        <AlertTriangle size={14} aria-hidden />
+                        {t.noLongerAvailable}
+                      </p>
+                    )}
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2" dir="ltr">
                         <button type="button" className={STEP} aria-label={`${t.decrease} : ${line.name}`} onClick={() => updateCart((l) => setLineQuantity(l, line.variantId, line.quantity - 1))}>
@@ -97,7 +138,14 @@ export function CartView({ shipping, lang = "fr" }: Props) {
               ))}
             </ul>
             <div id="commande" className="scroll-mt-4">
-              <OrderForm lines={lines} onOrdered={() => updateCart(() => [])} shipping={shipping} title={t.checkoutTitle} submitLabel={t.orderNow} lang={lang} />
+              {lines.some((line) => unavailable.has(line.variantId)) ? (
+                // Pas de commande partielle à l'insu de l'acheteur : il retire d'abord l'article.
+                <p role="alert" className="rounded-card border border-red-200 bg-red-50 p-5 text-center text-[15px] font-semibold text-red-800">
+                  {t.noLongerAvailable}
+                </p>
+              ) : (
+                <OrderForm lines={lines} onOrdered={() => updateCart(() => [])} shipping={shipping} title={t.checkoutTitle} submitLabel={t.orderNow} lang={lang} />
+              )}
             </div>
           </>
         )}
