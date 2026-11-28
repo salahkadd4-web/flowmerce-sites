@@ -1,0 +1,28 @@
+// « Modèles » : la galerie des 100 modèles Flowmerce (landing pages et boutiques),
+// par secteur, avec recherche, aperçu et création d'un site à partir d'un modèle.
+
+import { PageHeader } from "@/components/dashboard/ui";
+import { LIBRARY, SECTORS } from "@/templates/library";
+import { TemplateGallery, type GalleryCard } from "./TemplateGallery";
+
+export const metadata = { title: "Modèles — Flowmerce Sites" };
+
+export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+  const { type } = await searchParams;
+  const cards: GalleryCard[] = LIBRARY.map((t) => ({
+    id: t.id,
+    name: t.name,
+    siteType: t.siteType,
+    sectorId: t.sectorId,
+    category: t.category,
+    composition: t.composition.label,
+    description: t.description,
+    cover: t.cover,
+  }));
+  return (
+    <div className="w-full max-w-6xl p-5 sm:p-10">
+      <PageHeader title="Modèles" subtitle="50 landing pages et 50 boutiques, pensés par secteur. Prévisualisez, puis créez votre site : tout reste modifiable dans l'éditeur." />
+      <TemplateGallery cards={cards} sectors={SECTORS.map((s) => ({ id: s.id, label: s.label }))} initialType={type === "boutique" ? "STORE" : "LANDING"} />
+    </div>
+  );
+}

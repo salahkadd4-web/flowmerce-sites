@@ -33,6 +33,7 @@ export const orderFormConfig: ComponentConfig<Props> = {
       shipping: metadata.shipping ?? [],
       lang: metadata.lang ?? "fr",
       editing: puck.isEditing,
+      demo: metadata.demo === true,
     });
   },
 };

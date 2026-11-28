@@ -34,6 +34,7 @@ export function OrderFormBlock({
   button = buttonStyleSchema.parse({ size: "l" }),
   style = sectionStyleSchema.parse(undefined),
   editing = false,
+  demo = false,
   renderButton,
   renderEmpty = defaultEmpty,
 }: {
@@ -46,6 +47,8 @@ export function OrderFormBlock({
   button?: ButtonStyle;
   style?: SectionStyle;
   editing?: boolean;
+  /** Aperçu d'un modèle : le formulaire s'affiche mais n'envoie rien. */
+  demo?: boolean;
   renderButton?: RenderButton;
   renderEmpty?: RenderEmpty;
 }) {
@@ -74,6 +77,7 @@ export function OrderFormBlock({
   return (
     <Section id="commande" style={style} defaults={DEFAULTS}>
       <OrderForm
+        demo={demo}
         product={product}
         shipping={shipping}
         title={title}

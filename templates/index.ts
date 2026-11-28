@@ -13,6 +13,7 @@ import mode from "./mode.json";
 import montres from "./montres.json";
 import type { PageLang } from "@/blocks/i18n";
 import { ARABIC, arabicVersion } from "./arabic";
+import { LIBRARY, type LibraryTemplate } from "./library";
 
 export type TemplateInfo = {
   id: string;
@@ -23,6 +24,13 @@ export type TemplateInfo = {
   /** Aperçu du modèle (capture), ou null pour le modèle simple. */
   preview: string | null;
   data: unknown;
+  /** Landing page ou boutique. */
+  siteType?: "LANDING" | "STORE";
+  /** Modèle de la bibliothèque : construit dans la langue voulue. */
+  build?: LibraryTemplate["build"];
+  /** Miniature dessinée (modèles sans capture). */
+  cover?: { image: string | null; color: string; title: string };
+  sectorId?: string;
 };
 
 export const TEMPLATES: readonly TemplateInfo[] = [
@@ -84,8 +92,29 @@ export const TEMPLATES: readonly TemplateInfo[] = [
   },
 ];
 
+/** Les 100 modèles de la bibliothèque, sous la même forme que les modèles d'origine. */
+export const LIBRARY_TEMPLATES: readonly TemplateInfo[] = LIBRARY.map((t) => ({
+  id: t.id,
+  name: t.name,
+  category: t.category,
+  description: t.description,
+  preview: null,
+  data: t.build("fr"),
+  siteType: t.siteType,
+  build: t.build,
+  cover: t.cover,
+  sectorId: t.sectorId,
+}));
+
+/** Tous les modèles Flowmerce : ceux d'origine, puis la bibliothèque. */
+export const ALL_TEMPLATES: readonly TemplateInfo[] = [...TEMPLATES, ...LIBRARY_TEMPLATES];
+
 export function templateById(id: string): TemplateInfo | undefined {
-  return TEMPLATES.find((template) => template.id === id);
+  return ALL_TEMPLATES.find((template) => template.id === id);
+}
+
+export function siteTypeOf(template: TemplateInfo): "LANDING" | "STORE" {
+  return template.siteType ?? (template.id === "boutique" ? "STORE" : "LANDING");
 }
 
 /**
@@ -98,6 +127,7 @@ export function pageFromTemplate(template: TemplateInfo, siteName: string, lang:
 
 /** Contenu du modèle dans la langue voulue : la version arabe, ou le modèle tel quel. */
 export function templateData(template: TemplateInfo, lang: PageLang): unknown {
+  if (template.build) return template.build(lang);
   const arabic = lang === "ar" ? ARABIC[template.id] : undefined;
   return arabic ? arabicVersion(template.data, arabic) : template.data;
 }

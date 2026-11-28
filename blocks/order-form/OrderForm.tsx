@@ -23,6 +23,8 @@ type Props = {
   lines?: CartLine[];
   /** Boutique : appelé après la commande (le panier est vidé). */
   onOrdered?: () => void;
+  /** Aperçu d'un modèle : rien n'est envoyé. */
+  demo?: boolean;
   shipping: ShippingOption[];
   /** Chaîne sur le site ; élément d'édition de Puck dans l'éditeur. */
   title: ReactNode;
@@ -60,6 +62,7 @@ export function OrderForm({
   product: productProp,
   lines,
   onOrdered,
+  demo = false,
   shipping,
   title,
   submitLabel,
@@ -140,6 +143,10 @@ export function OrderForm({
     event.preventDefault();
     setFormError("");
     setErrors({});
+    if (demo) {
+      setFormError(lang === "ar" ? "معاينة: الطلبات معطّلة في هذا العرض." : "Aperçu du modèle : les commandes sont désactivées dans la démonstration.");
+      return;
+    }
     if (cart ? lines.length === 0 : !variant || !variant.inStock) {
       setErrors({ variantId: t.errors.variantId });
       return;

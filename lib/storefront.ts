@@ -23,6 +23,8 @@ export type StorefrontMetadata = {
   browse?: CatalogBrowse;
   /** Page d'un produit d'une boutique : produits similaires. */
   related?: CatalogItem[];
+  /** Aperçu d'un modèle (galerie) : les commandes y sont désactivées. */
+  demo?: boolean;
   shipping: ShippingOption[];
   /** Produit choisi dans les réglages de la page, lu par les blocs. */
   pageProductId?: string;

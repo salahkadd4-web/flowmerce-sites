@@ -24,6 +24,8 @@ export type LibraryTemplate = {
   description: string;
   style: { headingFont: FontId; bodyFont: FontId; brandColor: string; corners: string };
   cover: { image: string | null; color: string; title: string };
+  /** Photo de la bannière (dimensions comprises), reprise par les produits de démonstration. */
+  photo: { url: string; width: number; height: number } | null;
   /** Contenu de la page d'accueil dans la langue voulue. */
   build: (lang: PageLang) => { root: { props: Record<string, unknown> }; content: Block[] };
   /** Produits de démonstration : seulement pour l'aperçu, jamais copiés chez le vendeur. */
@@ -71,7 +73,8 @@ function make(sector: Sector, kind: "LANDING" | "STORE", index: number, sectorIn
     };
   };
   const first = build("fr").content.find((block) => block.type === "Hero");
-  const heroStyle = (first?.props.style ?? {}) as { backgroundImage?: { url: string } | null };
+  const heroStyle = (first?.props.style ?? {}) as { backgroundImage?: { url: string; width: number; height: number } | null };
+  const heroPhoto = heroStyle.backgroundImage ?? (first?.props.image as { url: string; width: number; height: number } | null | undefined) ?? null;
 
   return {
     id,
@@ -82,7 +85,8 @@ function make(sector: Sector, kind: "LANDING" | "STORE", index: number, sectorIn
     composition: { id: composition.id, label: composition.label },
     description: composition.strategy,
     style: { headingFont: fonts.heading, bodyFont: fonts.body, brandColor: palette.brand, corners },
-    cover: { image: heroStyle.backgroundImage?.url ?? null, color: palette.dark, title: first ? sector.hero.title : name },
+    cover: { image: heroPhoto?.url ?? null, color: palette.dark, title: first ? String(first.props.title) : name },
+    photo: heroPhoto,
     build,
     demo: { products: sector.products, productNamesAr: sector.ar.products, categories: sector.categories },
   };

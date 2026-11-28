@@ -19,9 +19,16 @@ import { createSite, type CreateSiteState } from "./actions";
 import { LAST_STEP, stepBlocker, stepOfField, STEPS } from "./wizard-steps";
 
 /** Ce que le formulaire montre d'un modèle (sans son contenu). */
-export type TemplateCard = { id: string; name: string; category: string; description: string; preview: string | null; cover?: TemplateCover };
+export type TemplateCard = { id: string; name: string; category: string; description: string; preview: string | null; cover?: TemplateCover; siteType?: "LANDING" | "STORE" };
 
-type Props = { rootDomain: string; protocol: "http" | "https"; port?: string; templates: TemplateCard[]; aiTrainingConsent: boolean };
+type Props = {
+  rootDomain: string;
+  protocol: "http" | "https";
+  port?: string;
+  templates: TemplateCard[];
+  initialTemplateId?: string;
+  initialSiteType?: "LANDING" | "STORE";
+};
 
 type Mode = "now" | "later";
 
@@ -31,8 +38,7 @@ const SITE_TYPES = [
 ] as const;
 
 /** Modèles proposés selon le type : le modèle « Boutique » pour une boutique, les autres pour une landing page. */
-const fitsType = (template: TemplateCard, type: "LANDING" | "STORE") =>
-  template.id.startsWith("perso:") || (type === "STORE" ? template.id === "boutique" : template.id !== "boutique");
+const fitsType = (template: TemplateCard, type: "LANDING" | "STORE") => (template.siteType ?? "LANDING") === type;
 
 const LOCALES = [
   { value: "fr", label: "Français" },
@@ -41,7 +47,7 @@ const LOCALES = [
 
 const NUMBER = { inputMode: "numeric" as const, autoComplete: "off", pattern: "[0-9 ]*" };
 
-export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingConsent }: Props) {
+export function NewSiteForm({ rootDomain, protocol, port, templates, initialTemplateId, initialSiteType }: Props) {
   const [state, action, pending] = useActionState<CreateSiteState, FormData>(createSite, {});
   const [step, setStep] = useState(0);
   const [blocker, setBlocker] = useState("");
@@ -50,9 +56,15 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
   // Le sous-domaine suit le nom tant que le vendeur ne l'a pas modifié lui-même.
   const [subdomainEdited, setSubdomainEdited] = useState(false);
   const [locale, setLocale] = useState<"fr" | "ar">("fr");
-  const [siteType, setSiteType] = useState<"LANDING" | "STORE">("LANDING");
-  const shownTemplates = templates.filter((template) => fitsType(template, siteType));
-  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const [siteType, setSiteType] = useState<"LANDING" | "STORE">(initialSiteType ?? "LANDING");
+  const [templateQuery, setTemplateQuery] = useState("");
+  const [templateId, setTemplateId] = useState(initialTemplateId ?? templates[0]?.id ?? "");
+  // Le modèle choisi d'abord, puis les autres du même type, filtrés par la recherche.
+  const folded = templateQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const shownTemplates = templates
+    .filter((template) => fitsType(template, siteType))
+    .filter((template) => template.id === templateId || folded === "" || `${template.name} ${template.category}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(folded))
+    .sort((a, b) => Number(b.id === templateId) - Number(a.id === templateId));
   const [productMode, setProductMode] = useState<Mode>("now");
   const [photo, setPhoto] = useState<MediaValue[]>([]);
   const [shippingMode, setShippingMode] = useState<Mode>("now");
@@ -219,6 +231,17 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
 
       {/* 2. Modèle */}
       <StepPanel shown={step === 1} title="Modèle" hint="Un point de départ complet : vous changerez textes, photos et couleurs dans l'éditeur.">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <label htmlFor="site-template-search" className={LABEL}>
+              Rechercher un modèle
+            </label>
+            <input id="site-template-search" type="search" value={templateQuery} onChange={(e) => setTemplateQuery(e.target.value)} placeholder="Parfum, mode, électronique…" className={FIELD} />
+          </div>
+          <a href="/modeles" target="_blank" rel="noopener noreferrer" className={BTN_GHOST}>
+            Voir la galerie et les aperçus
+          </a>
+        </div>
         <fieldset aria-describedby={errorOf("template") ? "site-template-error" : undefined} className="m-0 border-0 p-0">
           <legend className="sr-only">Modèle</legend>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -318,27 +341,6 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, aiTrainingC
           <p className={HINT}>Sans prix de livraison, le formulaire de commande ne peut pas être envoyé : pensez à les régler avant de publier.</p>
         )}
 
-        <div className="flex items-start gap-3 rounded-card border border-line bg-page p-4">
-          <input
-            id="site-ai-consent"
-            name="aiTrainingConsent"
-            type="checkbox"
-            defaultChecked={aiTrainingConsent}
-            disabled={pending}
-            aria-describedby="site-ai-consent-hint"
-            className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"
-          />
-          <div>
-            <label htmlFor="site-ai-consent" className="cursor-pointer text-[14px] font-semibold text-ink">
-              J&apos;accepte que mes modèles de pages servent à améliorer le générateur de modèles de Flowmerce
-            </label>
-            <p id="site-ai-consent-hint" className={HINT}>
-              Facultatif. Vos pages et vos modèles pourront servir à entraîner un modèle d&apos;intelligence artificielle qui propose des
-              modèles. Vos commandes et les coordonnées de vos clients n&apos;en font jamais partie. Vous pouvez retirer cet accord à tout
-              moment, depuis la fenêtre « Modèles » de l&apos;éditeur.
-            </p>
-          </div>
-        </div>
       </StepPanel>
 
       {state.error && !state.field && (

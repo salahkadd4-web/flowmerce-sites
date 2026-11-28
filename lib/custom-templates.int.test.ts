@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { createSiteForUser } from "@/lib/site-create";
 import { resetDb } from "@/lib/test/db";
 import { templateById } from "@/templates";
-import { customTemplateForUser, deleteCustomTemplate, listCustomTemplates, MAX_CUSTOM_TEMPLATES, saveCustomTemplate } from "./custom-templates";
+import { customTemplateForUser, deleteCustomTemplate, duplicateCustomTemplate, listCustomTemplates, MAX_CUSTOM_TEMPLATES, saveCustomTemplate, updateCustomTemplate } from "./custom-templates";
 
 const AMINA = { id: "user-amina", name: "Amina", email: "amina@test.local" };
 const KARIM = { id: "user-karim", name: "Karim", email: "karim@test.local" };
@@ -65,4 +65,37 @@ it("un modèle n'emporte ni le titre d'onglet ni le produit de la page d'origine
   const data = (await customTemplateForUser(AMINA.id, saved.id)) as { root: { props: Record<string, unknown> } };
   expect(data.root.props.title).toBe("");
   expect(data.root.props).not.toHaveProperty("productId");
+});
+
+describe("modèles personnels complets", () => {
+  it("description et type à l'enregistrement, puis modifiés ; contenu remplacé par la page actuelle", async () => {
+    const saved = await saveCustomTemplate(AMINA.id, "Ma boutique", "Mode", PAGE, { description: "Ivoire et noir", siteType: "STORE" });
+    if (!saved.ok) throw new Error(saved.error);
+    expect((await listCustomTemplates(AMINA.id))[0]).toMatchObject({ description: "Ivoire et noir", siteType: "STORE", consent: { granted: false } });
+    const other = templateById("maison")!.data;
+    expect(await updateCustomTemplate(AMINA.id, saved.id, { name: "Ma vitrine", category: "Maison", description: "Lin et olive", siteType: "LANDING" }, other)).toMatchObject({ ok: true });
+    expect((await listCustomTemplates(AMINA.id))[0]).toMatchObject({ name: "Ma vitrine", category: "Maison", description: "Lin et olive", siteType: "LANDING" });
+    const content = (await customTemplateForUser(AMINA.id, saved.id)) as { root: { props: { headingFont: string } } };
+    expect(content.root.props.headingFont).toBe("cormorant");
+    expect(await updateCustomTemplate(KARIM.id, saved.id, { name: "Pirate" })).toMatchObject({ ok: false });
+  });
+
+  it("dupliquer copie le modèle mais jamais son consentement", async () => {
+    const saved = await saveCustomTemplate(AMINA.id, "Original", "Mode", PAGE, { aiConsent: true, actor: "amina@test.local" });
+    if (!saved.ok) throw new Error(saved.error);
+    const copy = await duplicateCustomTemplate(AMINA.id, saved.id);
+    if (!copy.ok) throw new Error(copy.error);
+    const listed = Object.fromEntries((await listCustomTemplates(AMINA.id)).map((t) => [t.name, t.consent.granted]));
+    expect(listed).toEqual({ Original: true, "Original (copie)": false });
+    expect(await duplicateCustomTemplate(KARIM.id, saved.id)).toMatchObject({ ok: false });
+  });
+
+  it("supprimer un modèle l'exclut du dataset, sans effacer l'historique de consentement", async () => {
+    const saved = await saveCustomTemplate(AMINA.id, "À supprimer", "Mode", PAGE, { aiConsent: true, actor: "amina@test.local" });
+    if (!saved.ok) throw new Error(saved.error);
+    const candidate = await prisma.aiTrainingCandidate.create({ data: { sourceTemplateId: saved.id, sourceTenantId: "t", contentHash: "h", snapshot: {}, metadata: {}, consentTextVersion: "v" } });
+    expect(await deleteCustomTemplate(AMINA.id, saved.id)).toBe(true);
+    expect(await prisma.aiTrainingCandidate.findUniqueOrThrow({ where: { id: candidate.id } })).toMatchObject({ status: "EXCLUDED", excludedReason: "template-deleted" });
+    expect(await prisma.templateConsentEvent.count({ where: { templateId: saved.id } })).toBe(1);
+  });
 });
