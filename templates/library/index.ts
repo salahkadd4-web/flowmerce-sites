@@ -24,6 +24,8 @@ export type LibraryTemplate = {
   description: string;
   style: { headingFont: FontId; bodyFont: FontId; brandColor: string; corners: string };
   cover: { image: string | null; color: string; title: string };
+  /** Capture d'écran de la page d'accueil (640 × 800), pour les cartes des modèles. */
+  preview: string;
   /** Photo de la bannière (dimensions comprises), reprise par les produits de démonstration. */
   photo: { url: string; width: number; height: number } | null;
   /** Contenu de la page d'accueil dans la langue voulue. */
@@ -87,6 +89,7 @@ function make(sector: Sector, kind: "LANDING" | "STORE", index: number, sectorIn
     style: { headingFont: fonts.heading, bodyFont: fonts.body, brandColor: palette.brand, corners },
     cover: { image: heroPhoto?.url ?? null, color: palette.dark, title: first ? String(first.props.title) : name },
     photo: heroPhoto,
+    preview: `/templates/apercus/${id}.webp`,
     build,
     demo: { products: sector.products, productNamesAr: sector.ar.products, categories: sector.categories },
   };

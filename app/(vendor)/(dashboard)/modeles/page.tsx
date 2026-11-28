@@ -19,6 +19,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
     composition: t.composition.label,
     description: t.description,
     cover: t.cover,
+    preview: t.preview,
   }));
   return (
     <div className="w-full max-w-6xl p-5 sm:p-10">

@@ -8,7 +8,6 @@ export const GENERALISTE_SECTOR: Sector = {
   label: "Généraliste (tous produits)",
   landingCount: 2,
   storeCount: 2,
-  photos: null,
   fonts: [
     { heading: "montserrat", body: "montserrat" },
     { heading: "system", body: "system" },

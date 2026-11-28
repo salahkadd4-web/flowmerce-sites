@@ -8,7 +8,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Mode homme",
     landingCount: 3,
     storeCount: 3,
-    photos: "mode",
     fonts: [
       { heading: "montserrat", body: "montserrat" },
       { heading: "playfair", body: "montserrat" },
@@ -61,7 +60,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Mode femme",
     landingCount: 3,
     storeCount: 3,
-    photos: "mode",
     fonts: [
       { heading: "playfair", body: "montserrat" },
       { heading: "cormorant", body: "montserrat" },
@@ -114,7 +112,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Mode enfant et bébé",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "system" },
       { heading: "system", body: "system" },
@@ -165,7 +162,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Chaussures et baskets",
     landingCount: 2,
     storeCount: 2,
-    photos: "chaussures",
     fonts: [
       { heading: "montserrat", body: "montserrat" },
       { heading: "system", body: "system" },
@@ -216,7 +212,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Sacs et accessoires",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "cormorant", body: "montserrat" },
       { heading: "montserrat", body: "montserrat" },
@@ -266,7 +261,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Beauté et cosmétiques",
     landingCount: 3,
     storeCount: 3,
-    photos: "beaute",
     fonts: [
       { heading: "cormorant", body: "montserrat" },
       { heading: "playfair", body: "montserrat" },
@@ -318,7 +312,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Parfumerie",
     landingCount: 2,
     storeCount: 2,
-    photos: "beaute",
     fonts: [
       { heading: "playfair", body: "montserrat" },
       { heading: "cormorant", body: "montserrat" },
@@ -368,7 +361,6 @@ export const MODE_SECTORS: Sector[] = [
     label: "Bijoux et montres",
     landingCount: 2,
     storeCount: 2,
-    photos: "montres",
     fonts: [
       { heading: "playfair", body: "montserrat" },
       { heading: "cormorant", body: "montserrat" },

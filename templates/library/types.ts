@@ -33,8 +33,6 @@ export type Sector = {
   label: string;
   landingCount: number;
   storeCount: number;
-  /** Dossier de photos libres dans public/templates (CREDITS.md), ou null : fonds de couleur. */
-  photos: string | null;
   fonts: { heading: FontId; body: FontId }[];
   palettes: Palette[];
   corners: ("square" | "rounded" | "pill")[];

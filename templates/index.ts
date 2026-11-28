@@ -98,7 +98,7 @@ export const LIBRARY_TEMPLATES: readonly TemplateInfo[] = LIBRARY.map((t) => ({
   name: t.name,
   category: t.category,
   description: t.description,
-  preview: null,
+  preview: t.preview,
   data: t.build("fr"),
   siteType: t.siteType,
   build: t.build,

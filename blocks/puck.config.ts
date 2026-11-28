@@ -6,6 +6,7 @@ import type { Config } from "@puckeditor/core";
 import { footerConfig } from "@/blocks/footer/config";
 import { heroConfig } from "@/blocks/hero/config";
 import { imageConfig } from "@/blocks/image/config";
+import { imageTextConfig } from "@/blocks/image-text/config";
 import { orderFormConfig } from "@/blocks/order-form/config";
 import { productConfig } from "@/blocks/product/config";
 import { rootConfig } from "@/blocks/root/config";
@@ -29,6 +30,7 @@ export const puckConfig: Config = {
     Text: textConfig,
     OrderForm: orderFormConfig,
     Image: imageConfig,
+    ImageText: imageTextConfig,
     Footer: footerConfig,
     Features: featuresConfig,
     Reviews: reviewsConfig,

@@ -8,7 +8,6 @@ export const MAISON_SECTORS: Sector[] = [
     label: "Maison et décoration",
     landingCount: 3,
     storeCount: 3,
-    photos: "maison",
     fonts: [
       { heading: "cormorant", body: "montserrat" },
       { heading: "playfair", body: "montserrat" },
@@ -60,7 +59,6 @@ export const MAISON_SECTORS: Sector[] = [
     label: "Mobilier",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "montserrat" },
       { heading: "playfair", body: "system" },
@@ -111,7 +109,6 @@ export const MAISON_SECTORS: Sector[] = [
     label: "Électroménager",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "system" },
       { heading: "system", body: "system" },
@@ -162,7 +159,6 @@ export const MAISON_SECTORS: Sector[] = [
     label: "Électronique et high-tech",
     landingCount: 3,
     storeCount: 3,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "montserrat" },
       { heading: "system", body: "system" },
@@ -215,7 +211,6 @@ export const MAISON_SECTORS: Sector[] = [
     label: "Téléphones et accessoires",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "system" },
       { heading: "system", body: "system" },
@@ -265,7 +260,6 @@ export const MAISON_SECTORS: Sector[] = [
     label: "Sport et fitness",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "montserrat" },
       { heading: "system", body: "system" },
@@ -315,7 +309,6 @@ export const MAISON_SECTORS: Sector[] = [
     label: "Santé et bien-être",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "cormorant", body: "montserrat" },
       { heading: "montserrat", body: "system" },

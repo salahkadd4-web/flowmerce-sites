@@ -2,7 +2,7 @@ import { demoHref } from "@/app/(vendor)/apercu-modele/[id]/[[...path]]/DemoLink
 import { filterCards, type GalleryCard } from "./TemplateGallery";
 
 const card = (id: string, siteType: "LANDING" | "STORE", sectorId: string, category: string, name: string): GalleryCard => ({
-  id, name, siteType, sectorId, category, composition: "Classique", description: "", cover: { image: null, color: "#000000", title: "" },
+  id, name, siteType, sectorId, category, composition: "Classique", description: "", cover: { image: null, color: "#000000", title: "" }, preview: null,
 });
 const CARDS = [card("a", "LANDING", "electromenager", "Électroménager", "Cuisine Facile"), card("b", "STORE", "electromenager", "Électroménager", "Électro Plus"), card("c", "LANDING", "mode-femme", "Mode femme", "Grâce Moderne")];
 

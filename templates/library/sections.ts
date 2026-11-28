@@ -3,6 +3,7 @@
 // bloc (validé par les tests de la bibliothèque).
 
 import type { PageLang } from "@/blocks/i18n";
+import { photoAlt, sectorPhoto } from "./photos";
 import type { Palette, Sector } from "./types";
 
 export type Block = { type: string; props: Record<string, unknown> };
@@ -14,27 +15,8 @@ export function style(background: "default" | "color" | "image", color = "#fffff
   return { background, backgroundColor: color, backgroundImage: null, overlay: 40, minHeight: 0, spacing: "airy", width: "normal", ...extra };
 }
 
-// Photos libres des modèles d'origine (public/templates/*, CREDITS.md) et leurs dimensions.
-const PHOTO_SIZES: Record<string, Record<"banniere" | "ambiance", [number, number]>> = {
-  mode: { banniere: [1920, 1280], ambiance: [1920, 2880] },
-  chaussures: { banniere: [1920, 1282], ambiance: [1920, 1272] },
-  beaute: { banniere: [1920, 2880], ambiance: [1920, 2557] },
-  montres: { banniere: [1920, 2560], ambiance: [1920, 1280] },
-  maison: { banniere: [1920, 1079], ambiance: [1920, 2880] },
-};
-
-// Description des photos d'ambiance (texte alternatif), comme dans les modèles d'origine.
-const PHOTO_ALT: Record<string, { fr: string; ar: string }> = {
-  mode: { fr: "Portant de vêtements aux tons neutres dans un appartement lumineux", ar: "علّاقة ملابس بألوان هادئة في شقة مضيئة" },
-  chaussures: { fr: "Paire de chaussures en cuir noir lacées, posées sur un parquet", ar: "حذاء جلدي أسود برباط موضوع على أرضية خشبية" },
-  beaute: { fr: "Flacons compte-gouttes et pot de crème sur un drap clair", ar: "قوارير بقطّارة وعلبة كريم على قماش فاتح" },
-  montres: { fr: "Montre au cadran noir orné de planètes, au poignet", ar: "ساعة بمينا أسود مزيّن بالكواكب على المعصم" },
-  maison: { fr: "Bols en céramique blanche et ustensiles en bois sur un plan de travail lumineux", ar: "أوعية خزفية بيضاء وأدوات خشبية على سطح مطبخ مضيء" },
-};
-
 function sized(ctx: Ctx, name: "banniere" | "ambiance") {
-  const size = ctx.sector.photos ? PHOTO_SIZES[ctx.sector.photos]?.[name] : undefined;
-  return size ? { url: `/templates/${ctx.sector.photos}/${name}.webp`, width: size[0], height: size[1] } : null;
+  return sectorPhoto(ctx.sector.id, name);
 }
 
 const id = (ctx: Ctx, name: string) => `${name}-${ctx.uid}`;
@@ -138,7 +120,7 @@ export function hero(ctx: Ctx, variant: HeroVariant, alt = false): Block {
       title: text.title,
       subtitle: `<p>${text.subtitle}</p>`,
       image: variant === "split" && banner ? banner : null,
-      imageAlt: "",
+      imageAlt: variant === "split" ? photoAlt(ctx.sector.id, "banniere", ctx.lang) : "",
       imageWidth: 100,
       imageHeight: variant === "split" ? 60 : null,
       buttonLabel: buttonLabel(ctx),
@@ -262,12 +244,32 @@ export function collections(ctx: Ctx): Block {
   };
 }
 
-export function image(ctx: Ctx): Block | null {
-  const ambiance = sized(ctx, "ambiance");
-  if (!ambiance) return null;
+export function image(ctx: Ctx): Block {
   return {
     type: "Image",
-    props: { id: id(ctx, "ambiance"), image: ambiance, alt: PHOTO_ALT[ctx.sector.photos ?? ""]?.[ctx.lang] ?? "Photo", caption: "", width: "contained", imageWidth: 80, imageHeight: null, rounded: "soft", style: style("color", "#ffffff") },
+    props: { id: id(ctx, "ambiance"), image: sized(ctx, "ambiance"), alt: photoAlt(ctx.sector.id, "ambiance", ctx.lang), caption: "", width: "contained", imageWidth: 80, imageHeight: null, rounded: "soft", style: style("color", "#ffffff") },
+  };
+}
+
+/** Photo d'ambiance à côté de l'histoire de la marque, avec un bouton vers l'achat. */
+export function imageText(ctx: Ctx, side: "start" | "end" = "start", tone: "soft" | "white" = "white"): Block {
+  const text = ctx.lang === "ar" ? ctx.sector.ar.story : ctx.sector.story;
+  return {
+    type: "ImageText",
+    props: {
+      id: id(ctx, "image-texte"),
+      image: sized(ctx, "ambiance"),
+      alt: photoAlt(ctx.sector.id, "ambiance", ctx.lang),
+      imageSide: side,
+      title: text.title,
+      body: text.body,
+      buttonLabel: buttonLabel(ctx),
+      buttonHref: ctx.store ? "/catalogue" : "#commande",
+      rounded: "soft",
+      typography: TYPO(),
+      button: { color: "auto", textColor: "auto", size: "m", width: "auto" },
+      style: style("color", tone === "soft" ? ctx.palette.soft : "#ffffff"),
+    },
   };
 }
 

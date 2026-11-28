@@ -1,4 +1,4 @@
-import { BadgeCheck, LayoutGrid, Menu, CircleHelp, ClipboardList, Image as ImageIcon, PanelBottom, PanelTop, Ruler, ShoppingBag, Square, Star, Timer, Type, type LucideIcon } from "lucide-react";
+import { BadgeCheck, LayoutGrid, Menu, CircleHelp, ClipboardList, Columns2, Image as ImageIcon, PanelBottom, PanelTop, Ruler, ShoppingBag, Square, Star, Timer, Type, type LucideIcon } from "lucide-react";
 import { isBlockType, type BlockType } from "@/blocks/schemas";
 
 export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
@@ -15,6 +15,7 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   SizeGuide: Ruler,
   Header: Menu,
   Catalogue: LayoutGrid,
+  ImageText: Columns2,
 };
 
 export function blockIcon(type: string): LucideIcon {

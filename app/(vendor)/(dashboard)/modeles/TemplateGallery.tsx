@@ -18,6 +18,8 @@ export type GalleryCard = {
   composition: string;
   description: string;
   cover: { image: string | null; color: string; title: string };
+  /** Capture d'écran du modèle. */
+  preview: string | null;
 };
 
 type Props = { cards: GalleryCard[]; sectors: { id: string; label: string }[]; initialType: "LANDING" | "STORE" };
@@ -106,7 +108,7 @@ export function TemplateGallery({ cards, sectors, initialType }: Props) {
           {shown.map((card) => (
             <li key={card.id} className="flex flex-col overflow-hidden rounded-card border border-line bg-surface">
               <span className="relative block aspect-[4/3] overflow-hidden bg-page">
-                <TemplatePreview preview={null} cover={card.cover} />
+                <TemplatePreview preview={card.preview} cover={card.cover} />
               </span>
               <div className="flex flex-1 flex-col gap-1 p-4">
                 <span className="text-[11px] font-bold tracking-wide text-brand-ink uppercase">

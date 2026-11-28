@@ -51,6 +51,10 @@ export const TEXT_STYLES: Record<string, Record<string, TextStyle>> = {
     title: { size: "titleSize", color: "titleColor", align: true },
     body: { size: "textSize", color: "textColor", align: true },
   },
+  ImageText: {
+    title: { size: "titleSize", color: "titleColor" },
+    body: { size: "textSize", color: "textColor" },
+  },
   Footer: {
     returnPolicy: { size: "textSize", color: "textColor" },
   },
@@ -145,6 +149,7 @@ function withResizableImages(config: Config): Config {
 /** Blocs dont le bouton a sa barre d'outils ; la bannière choisit aussi où il mène. */
 const WITH_BUTTON: Record<string, { linkable: boolean }> = {
   Hero: { linkable: true },
+  ImageText: { linkable: true },
   Product: { linkable: false },
   OrderForm: { linkable: false },
 };
@@ -167,8 +172,16 @@ function withEditableButtons(config: Config): Config {
               {
                 blockId: props.id,
                 linkable,
-                // La bannière centre son bouton ou l'aligne au début ; ailleurs, il occupe la largeur.
-                align: name === "Hero" ? ((props as { align?: string }).align === "center" ? "center" : "start") : "stretch",
+                // La bannière centre son bouton ou l'aligne au début ; « Image et texte » l'aligne
+                // au début ; ailleurs, il occupe la largeur.
+                align:
+                  name === "Hero"
+                    ? (props as { align?: string }).align === "center"
+                      ? "center"
+                      : "start"
+                    : name === "ImageText"
+                      ? "start"
+                      : "stretch",
               },
               children,
             ),
@@ -179,7 +192,7 @@ function withEditableButtons(config: Config): Config {
 }
 
 /** Sections qui peuvent être vides (image, produit) : le bouton qui règle le manque, sur place. */
-const WITH_EMPTY = ["Image", "Product", "OrderForm"] as const;
+const WITH_EMPTY = ["Image", "ImageText", "Product", "OrderForm"] as const;
 
 function withEmptyActions(config: Config): Config {
   const components = { ...config.components };

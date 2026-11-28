@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { imageSize } from "image-size";
 import { validatePageContent } from "@/lib/page-content";
+import { demoProducts } from "@/lib/template-demo";
 import { LIBRARY, SECTORS } from "./index";
+import { PHOTO_SECTORS, photoAlt, sectorPhoto, type PhotoName } from "./photos";
 
 const landings = LIBRARY.filter((t) => t.siteType === "LANDING");
 const stores = LIBRARY.filter((t) => t.siteType === "STORE");
@@ -98,7 +100,7 @@ describe("bibliothèque de modèles", () => {
   });
 
   it("en arabe, aucun texte visible en lettres latines", () => {
-    const TECHNICAL = new Set(["id", "type", "background", "spacing", "width", "titleSize", "textSize", "titleColor", "textColor", "align", "size", "color", "corners", "lang", "headingFont", "bodyFont", "brandColor", "icon", "rounded", "thumbSize", "buttonHref", "href", "url", "backgroundColor", "selection", "columns", "endsAt"]);
+    const TECHNICAL = new Set(["id", "type", "background", "spacing", "width", "titleSize", "textSize", "titleColor", "textColor", "align", "size", "color", "corners", "lang", "headingFont", "bodyFont", "brandColor", "icon", "rounded", "thumbSize", "buttonHref", "href", "url", "backgroundColor", "selection", "columns", "endsAt", "imageSide"]);
     const latin = (value: unknown, key = ""): string[] => {
       if (Array.isArray(value)) return value.flatMap((v) => latin(v, key));
       if (value && typeof value === "object") return Object.entries(value).flatMap(([k, v]) => latin(v, k));
@@ -121,6 +123,56 @@ describe("bibliothèque de modèles", () => {
       expect(fs.existsSync(file), url).toBe(true);
       const actual = imageSize(fs.readFileSync(file));
       expect({ width: actual.width, height: actual.height }, url).toEqual(size);
+    }
+  });
+
+  it("chaque secteur a ses six photos, légères, aux formats communs, décrites en deux langues", () => {
+    expect([...PHOTO_SECTORS].sort()).toEqual(SECTORS.map((sector) => sector.id).sort());
+    const names: PhotoName[] = ["banniere", "ambiance", "produit-1", "produit-2", "produit-3", "produit-4"];
+    for (const sector of SECTORS) {
+      for (const name of names) {
+        const photo = sectorPhoto(sector.id, name);
+        const file = path.join(process.cwd(), "public", photo.url);
+        expect(fs.existsSync(file), photo.url).toBe(true);
+        expect(fs.statSync(file).size, photo.url).toBeLessThan(400_000);
+        const actual = imageSize(fs.readFileSync(file));
+        expect({ width: actual.width, height: actual.height }, photo.url).toEqual({ width: photo.width, height: photo.height });
+      }
+      for (const name of ["banniere", "ambiance"] as const) {
+        expect(photoAlt(sector.id, name, "fr").length, sector.id).toBeGreaterThan(10);
+        expect(photoAlt(sector.id, name, "ar"), sector.id).toMatch(/[؀-ۿ]/);
+      }
+    }
+  });
+
+  it("chaque produit de démonstration a sa photo, dans les deux langues", () => {
+    for (const t of LIBRARY) {
+      for (const lang of ["fr", "ar"] as const) {
+        const products = demoProducts(t, lang);
+        products.forEach((product, index) => expect(product.images[0]?.url, `${t.id} ${index}`).toBe(`/templates/lib-${t.sectorId}/produit-${(index % 4) + 1}.webp`));
+      }
+    }
+  });
+
+  it("la photo de bannière ou la section « Image et texte » illustre la plupart des modèles", () => {
+    const illustrated = LIBRARY.filter((t) => JSON.stringify(t.build("fr").content).includes("/templates/lib-"));
+    expect(illustrated.length).toBeGreaterThanOrEqual(80);
+    const withImageText = LIBRARY.filter((t) => t.build("fr").content.some((block) => block.type === "ImageText"));
+    expect(withImageText.length).toBeGreaterThanOrEqual(30);
+    for (const t of withImageText) {
+      const block = t.build("ar").content.find((b) => b.type === "ImageText")!;
+      expect(block.props.alt, t.id).toMatch(/[؀-ۿ]/);
+      expect(block.props.image, t.id).toMatchObject({ url: `/templates/lib-${t.sectorId}/ambiance.webp` });
+    }
+  });
+
+  it("chaque modèle a sa capture d'écran pour les cartes (640 × 800)", () => {
+    for (const t of LIBRARY) {
+      expect(t.preview, t.id).toBe(`/templates/apercus/${t.id}.webp`);
+      const file = path.join(process.cwd(), "public", t.preview);
+      expect(fs.existsSync(file), t.id).toBe(true);
+      const actual = imageSize(fs.readFileSync(file));
+      expect({ width: actual.width, height: actual.height }, t.id).toEqual({ width: 640, height: 800 });
     }
   });
 

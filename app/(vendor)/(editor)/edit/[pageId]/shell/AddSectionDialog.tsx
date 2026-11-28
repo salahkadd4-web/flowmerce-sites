@@ -16,7 +16,7 @@ import { scrollToSection } from "./SectionsColumn";
 type Props = { open: boolean; onClose: () => void };
 
 /** Dans l'ordre où elles se suivent d'habitude sur une landing page. */
-const ADD_ORDER: readonly BlockType[] = ["Header", "Hero", "Catalogue", "Product", "Features", "Countdown", "Reviews", "SizeGuide", "Text", "Image", "Faq", "OrderForm", "Footer"];
+const ADD_ORDER: readonly BlockType[] = ["Header", "Hero", "Catalogue", "Product", "Features", "Countdown", "Reviews", "SizeGuide", "Text", "Image", "ImageText", "Faq", "OrderForm", "Footer"];
 
 export function AddSectionDialog({ open, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);

@@ -14,6 +14,7 @@ import { cartPageContent, cataloguePageContent, productPageContent } from "@/lib
 import type { StorefrontMetadata } from "@/lib/storefront";
 import { slugifySubdomain } from "@/lib/subdomain";
 import { libraryTemplate, type LibraryTemplate } from "@/templates/library";
+import { PRODUCT_PHOTOS, sectorPhoto, type PhotoName } from "@/templates/library/photos";
 
 const PAGES: Record<string, PageKind> = {
   "a-propos": "about",
@@ -25,15 +26,14 @@ const PAGES: Record<string, PageKind> = {
 };
 
 export function demoProducts(template: LibraryTemplate, lang: PageLang): PublicProduct[] {
-  const image = template.photo;
   return template.demo.products.map((product, index) => ({
     id: `demo-${index + 1}`,
     name: lang === "ar" ? template.demo.productNamesAr[index] : product.name,
     description: lang === "ar" ? "" : product.description,
     price: product.price,
     comparePrice: product.compare,
-    // Photo du secteur s'il en a une (photos libres des modèles), sinon aucune.
-    images: image && index % 2 === 0 ? [image] : [],
+    // Une photo libre du secteur par produit (public/templates/lib-<secteur>/).
+    images: [sectorPhoto(template.sectorId, `produit-${(index % PRODUCT_PHOTOS) + 1}` as PhotoName)],
     optionAxes: [],
     variants: [{ id: `demo-${index + 1}-v`, options: {}, inStock: true }],
   }));

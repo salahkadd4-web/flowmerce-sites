@@ -8,7 +8,6 @@ export const AUTRES_SECTORS: Sector[] = [
     label: "Alimentation et épicerie",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "playfair", body: "montserrat" },
       { heading: "montserrat", body: "system" },
@@ -58,7 +57,6 @@ export const AUTRES_SECTORS: Sector[] = [
     label: "Artisanat et cadeaux",
     landingCount: 2,
     storeCount: 2,
-    photos: "maison",
     fonts: [
       { heading: "cormorant", body: "montserrat" },
       { heading: "playfair", body: "montserrat" },
@@ -108,7 +106,6 @@ export const AUTRES_SECTORS: Sector[] = [
     label: "Animalerie",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "system" },
       { heading: "system", body: "system" },
@@ -158,7 +155,6 @@ export const AUTRES_SECTORS: Sector[] = [
     label: "Automobile et accessoires",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "montserrat" },
       { heading: "system", body: "system" },
@@ -208,7 +204,6 @@ export const AUTRES_SECTORS: Sector[] = [
     label: "Fournitures scolaires et bureau",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "system" },
       { heading: "system", body: "system" },
@@ -258,7 +253,6 @@ export const AUTRES_SECTORS: Sector[] = [
     label: "Jardinage et bricolage",
     landingCount: 2,
     storeCount: 2,
-    photos: null,
     fonts: [
       { heading: "montserrat", body: "system" },
       { heading: "system", body: "system" },
@@ -308,7 +302,6 @@ export const AUTRES_SECTORS: Sector[] = [
     label: "Produits numériques",
     landingCount: 1,
     storeCount: 1,
-    photos: null,
     fonts: [{ heading: "montserrat", body: "montserrat" }],
     palettes: [{ brand: "#6c63ff", dark: "#13112e", soft: "#f1f0ff" }],
     corners: ["rounded"],
