@@ -23,6 +23,14 @@ export function cartPageContent(home: PageContent): PageContent {
   };
 }
 
+/** Page du catalogue (boutique) : l'en-tête, la recherche et la grille, le pied de page. */
+export function cataloguePageContent(home: PageContent): PageContent {
+  return {
+    root: { props: { ...home.root.props, productId: undefined, stickyOrder: false } },
+    content: [...chrome(home, "Header"), { type: "CatalogBrowser", props: { id: "catalogue-page" } }, ...chrome(home, "Footer")],
+  };
+}
+
 /** store : boutique, le produit s'ajoute au panier au lieu d'être commandé sur la page. */
 export function productPageContent(home: PageContent, productId: string, options: { store?: boolean } = {}): PageContent {
   const lang: PageLang = home.root.props.lang ?? "fr";
@@ -39,7 +47,13 @@ export function productPageContent(home: PageContent, productId: string, options
   if (options.store) {
     return {
       root: { props: { ...home.root.props, productId, stickyOrder: false } },
-      content: [...chrome(home, "Header"), product, { type: "AddToCart", props: { id: "ajout", button: homeForm.button ?? homeProduct.button } }, ...chrome(home, "Footer")],
+      content: [
+        ...chrome(home, "Header"),
+        product,
+        { type: "AddToCart", props: { id: "ajout", button: homeForm.button ?? homeProduct.button } },
+        { type: "RelatedProducts", props: { id: "similaires" } },
+        ...chrome(home, "Footer"),
+      ],
     };
   }
   const form: PageBlock = {

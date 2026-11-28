@@ -29,7 +29,7 @@ it("sur un site en arabe, les textes de la page sont en arabe", () => {
 
 it("sur une boutique : « Ajouter au panier » à la place du formulaire, sans bouton collé", () => {
   const page = productPageContent(withHeader, "p1", { store: true });
-  expect(page.content.map((block) => block.type)).toEqual(["Header", "Product", "AddToCart", "Footer"]);
+  expect(page.content.map((block) => block.type)).toEqual(["Header", "Product", "AddToCart", "RelatedProducts", "Footer"]);
   expect(page.content[1].props.buttonLabel).toBe("");
   expect(page.root.props.stickyOrder).toBe(false);
 });

@@ -13,6 +13,7 @@ import { textConfig } from "@/blocks/text/config";
 import { countdownConfig } from "@/blocks/countdown/config";
 import { addToCartConfig, cartConfig } from "@/blocks/cart/config";
 import { catalogueConfig } from "@/blocks/catalogue/config";
+import { catalogBrowserConfig, relatedProductsConfig } from "@/blocks/catalogue/internal-config";
 import { faqConfig } from "@/blocks/faq/config";
 import { headerConfig } from "@/blocks/header/config";
 import { featuresConfig } from "@/blocks/features/config";
@@ -37,6 +38,8 @@ export const puckConfig: Config = {
     // Internes à la boutique (page produit, panier) : jamais dans la liste du vendeur.
     AddToCart: addToCartConfig,
     Cart: cartConfig,
+    CatalogBrowser: catalogBrowserConfig,
+    RelatedProducts: relatedProductsConfig,
   } as Config["components"],
   root: rootConfig,
 };

@@ -11,6 +11,7 @@ import { notFound } from "next/navigation";
 import { puckConfig } from "@/blocks/puck.config";
 import { PUBLIC_FIELD_TRANSFORMS } from "@/blocks/render-transforms";
 import { productPageContent } from "@/lib/product-page";
+import { getRelated } from "@/lib/catalogue-query";
 import { getStorefront } from "@/lib/storefront";
 import { getPage, getSiteByHost } from "@/lib/tenant";
 
@@ -23,9 +24,10 @@ async function load(params: Props["params"]) {
   if (!site) return null;
   const home = await getPage(site.id, "");
   if (!home) return null;
-  const storefront = await getStorefront(site, id);
-  const product = storefront.products[id];
+  const [base, related] = await Promise.all([getStorefront(site, id), site.type === "STORE" ? getRelated(site.tenantId, id) : []]);
+  const product = base.products[id];
   if (!product) return null;
+  const storefront = { ...base, related };
   return { site, home, storefront, product, content: productPageContent(home.content, id, { store: site.type === "STORE" }) };
 }
 

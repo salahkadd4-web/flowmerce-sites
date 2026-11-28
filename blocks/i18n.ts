@@ -71,6 +71,23 @@ export type BuyerText = {
   continueShopping: string;
   remove: string;
   checkoutTitle: string;
+  catalogueTitle: string;
+  search: string;
+  searchPlaceholder: string;
+  allProducts: string;
+  sortLabel: string;
+  sortRecent: string;
+  sortPriceAsc: string;
+  sortPriceDesc: string;
+  sortName: string;
+  noResults: string;
+  previous: string;
+  next: string;
+  pageOf: string;
+  resultsCount: string;
+  related: string;
+  priceChanged: string;
+  noLongerAvailable: string;
   errors: {
     generic: string;
     network: string;
@@ -141,6 +158,23 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     continueShopping: "Continuer mes achats",
     remove: "Retirer",
     checkoutTitle: "Vos coordonnées pour la livraison",
+    catalogueTitle: "Catalogue",
+    search: "Rechercher",
+    searchPlaceholder: "Rechercher un produit",
+    allProducts: "Tous les produits",
+    sortLabel: "Trier :",
+    sortRecent: "Nouveautés",
+    sortPriceAsc: "Prix croissant",
+    sortPriceDesc: "Prix décroissant",
+    sortName: "Nom",
+    noResults: "Aucun produit ne correspond à votre recherche.",
+    previous: "Précédent",
+    next: "Suivant",
+    pageOf: "Page {n} sur {total}",
+    resultsCount: "{n} produit(s)",
+    related: "Vous aimerez aussi",
+    priceChanged: "Le prix de cet article a changé.",
+    noLongerAvailable: "Cet article n'est plus disponible : retirez-le pour commander.",
     errors: {
       generic: "La commande n'a pas pu être envoyée. Réessayez.",
       network: "Connexion impossible. Vérifiez votre réseau et réessayez : votre commande ne sera pas envoyée deux fois.",
@@ -209,6 +243,23 @@ export const BUYER_TEXT: Record<PageLang, BuyerText> = {
     continueShopping: "مواصلة التسوق",
     remove: "حذف",
     checkoutTitle: "معلوماتك للتوصيل",
+    catalogueTitle: "الكتالوج",
+    search: "بحث",
+    searchPlaceholder: "ابحث عن منتج",
+    allProducts: "كل المنتجات",
+    sortLabel: "ترتيب:",
+    sortRecent: "الأحدث",
+    sortPriceAsc: "السعر من الأقل",
+    sortPriceDesc: "السعر من الأعلى",
+    sortName: "الاسم",
+    noResults: "لا يوجد منتج يطابق بحثك.",
+    previous: "السابق",
+    next: "التالي",
+    pageOf: "الصفحة {n} من {total}",
+    resultsCount: "{n} منتج",
+    related: "قد يعجبك أيضاً",
+    priceChanged: "تغيّر سعر هذا المنتج.",
+    noLongerAvailable: "هذا المنتج لم يعد متوفراً: احذفه لإتمام الطلب.",
     errors: {
       generic: "تعذّر إرسال الطلب. حاول مرة أخرى.",
       network: "تعذّر الاتصال. تحقّق من الشبكة وحاول مرة أخرى: لن يُرسَل طلبك مرتين.",

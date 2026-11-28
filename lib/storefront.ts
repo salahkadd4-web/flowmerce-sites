@@ -5,6 +5,7 @@
 // cache, invalidés quand le vendeur modifie un produit ou ses frais.
 
 import { unstable_cache } from "next/cache";
+import type { CatalogBrowse } from "@/blocks/catalogue/CatalogBrowser";
 import type { PageLang } from "@/blocks/i18n";
 import { MAX_CATALOG_ITEMS, toCatalogItem, type CatalogItem } from "@/lib/catalog";
 import { productsTag, toPublicProduct, type PublicProduct } from "@/lib/product-input";
@@ -18,6 +19,10 @@ export type StorefrontMetadata = {
   products: Record<string, PublicProduct>;
   /** Produits actifs du vendeur, pour le bloc Catalogue (seulement si la page en a un). */
   catalog?: CatalogItem[];
+  /** Page du catalogue : résultats de la recherche (lib/catalogue-query.ts). */
+  browse?: CatalogBrowse;
+  /** Page d'un produit d'une boutique : produits similaires. */
+  related?: CatalogItem[];
   shipping: ShippingOption[];
   /** Produit choisi dans les réglages de la page, lu par les blocs. */
   pageProductId?: string;
