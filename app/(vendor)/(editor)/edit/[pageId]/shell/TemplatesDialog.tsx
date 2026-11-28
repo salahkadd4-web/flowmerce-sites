@@ -8,7 +8,7 @@
 import { useGetPuck, type Data } from "@puckeditor/core";
 import { Check, ExternalLink, Loader2, Save, Search, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, FOCUS, HINT, LABEL } from "@/components/dashboard/ui";
+import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, FOCUS, LABEL } from "@/components/dashboard/ui";
 import { ConsentCheckbox } from "@/components/templates/ConsentCheckbox";
 import { TemplatePreview } from "@/components/templates/TemplatePreview";
 import { deleteTemplate, listTemplates, loadTemplate, saveAsTemplate, type TemplateCardData, type TemplatesState } from "../actions";

@@ -168,3 +168,30 @@ export async function syncSiteChromeForUser(userId: string, siteId: string): Pro
   await prisma.$transaction(updates);
   return { ok: true, updated: updates.length };
 }
+
+/**
+ * Publie toutes les pages encore en brouillon (accueil compris), telles qu'elles sont :
+ * les pages d'une nouvelle boutique (À propos, FAQ, conditions…) d'un seul geste.
+ */
+export async function publishDraftPagesForUser(
+  userId: string,
+  siteId: string,
+): Promise<{ ok: true; published: number; subdomain: string } | Failure> {
+  const site = await ownedSite(userId, siteId);
+  if (!site) return SITE_NOT_FOUND;
+  if (site.status === "SUSPENDED") return { ok: false, error: "Ce site est suspendu" };
+  const drafts = await prisma.page.findMany({ where: { siteId, published: { equals: Prisma.DbNull } }, select: { id: true, title: true, draft: true } });
+  const operations: Prisma.PrismaPromise<unknown>[] = [];
+  for (const page of drafts) {
+    const valid = validatePageContent(page.draft);
+    if (!valid.ok) return { ok: false, error: `« ${page.title} » : ${valid.error}` };
+    const content = valid.content as Prisma.InputJsonValue;
+    operations.push(prisma.page.update({ where: { id: page.id }, data: { draft: content, published: content } }));
+    operations.push(prisma.pageVersion.create({ data: { pageId: page.id, content } }));
+  }
+  if (operations.length) {
+    operations.push(prisma.site.updateMany({ where: { id: siteId, status: "DRAFT" }, data: { status: "PUBLISHED" } }));
+    await prisma.$transaction(operations);
+  }
+  return { ok: true, published: drafts.length, subdomain: site.subdomain };
+}

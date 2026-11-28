@@ -6,11 +6,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Copy, FilePlus2, Home, Loader2, PenLine, Trash2 } from "lucide-react";
+import { Copy, FilePlus2, Home, Loader2, PenLine, Send, Trash2 } from "lucide-react";
 import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, FOCUS, HINT, LABEL, Notice } from "@/components/dashboard/ui";
 import { PAGE_KIND_LABELS, PAGE_KINDS, type PageKind } from "@/lib/page-kinds";
 import { slugifySubdomain } from "@/lib/subdomain";
-import { createPage, deletePage, renamePage, syncChrome, type PageActionResult } from "./actions";
+import { createPage, deletePage, publishDrafts, renamePage, syncChrome, type PageActionResult } from "./actions";
 
 type PageRow = { id: string; title: string; slug: string; home: boolean; published: boolean; updatedAt: string };
 
@@ -40,6 +40,22 @@ export function PagesManager({ siteId, siteAddress, pages }: Props) {
       {notice && (
         <div className="border-b border-line p-4">
           <Notice tone={notice.ok ? "info" : "danger"} title={notice.message} />
+        </div>
+      )}
+      {pages.some((page) => !page.published) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-page p-5">
+          <p className="text-[14px] text-body">
+            {pages.filter((page) => !page.published).length} page(s) en brouillon : leurs liens du menu ne mènent nulle part tant qu&apos;elles ne sont pas publiées.
+          </p>
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={pending}
+            onClick={() => run(() => publishDrafts(siteId), (result) => (result.ok ? `${result.updated ?? 0} page(s) publiée(s).` : null))}
+          >
+            <Send size={15} aria-hidden />
+            Publier les pages en brouillon
+          </button>
         </div>
       )}
       <ul className="m-0 list-none divide-y divide-line p-0">

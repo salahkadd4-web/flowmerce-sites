@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { createSiteForUser } from "@/lib/site-create";
-import { createSitePageForUser, deleteSitePageForUser, listSitePagesForUser, renameSitePageForUser, syncSiteChromeForUser } from "@/lib/site-pages";
+import { createSitePageForUser, deleteSitePageForUser, listSitePagesForUser, publishDraftPagesForUser, renameSitePageForUser, syncSiteChromeForUser } from "@/lib/site-pages";
 import { resetDb } from "@/lib/test/db";
 
 const USER = { id: "user-pages", name: "Amina", email: "pages@test.local" };
@@ -105,4 +105,16 @@ it("reprend l'en-tête et le pied de page de l'accueil sur les autres pages, bro
     expect(content.content.find((b) => b.type === "Footer")?.props.phone).toBe("0770 00 00 00");
     expect(content.content[0].type).toBe("Text");
   }
+});
+
+it("publie d'un coup les pages en brouillon, jamais celles d'un autre vendeur", async () => {
+  const site = await newSite();
+  await createSitePageForUser(USER.id, site.siteId, { title: "À propos", kind: "about" });
+  await createSitePageForUser(USER.id, site.siteId, { title: "Contact", kind: "contact" });
+  expect(await publishDraftPagesForUser(OTHER.id, site.siteId)).toMatchObject({ ok: false });
+  expect(await publishDraftPagesForUser(USER.id, site.siteId)).toMatchObject({ ok: true, published: 3 });
+  const pages = await prisma.page.findMany({ where: { siteId: site.siteId } });
+  expect(pages.every((p) => p.published !== null)).toBe(true);
+  expect(await prisma.pageVersion.count({ where: { page: { siteId: site.siteId } } })).toBe(3);
+  expect(await publishDraftPagesForUser(USER.id, site.siteId)).toMatchObject({ ok: true, published: 0 });
 });

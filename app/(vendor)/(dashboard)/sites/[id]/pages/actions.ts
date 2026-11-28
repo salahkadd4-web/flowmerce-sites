@@ -6,8 +6,8 @@ import { auth } from "@/lib/auth";
 import { assertDashboardHost } from "@/lib/dashboard-host";
 import { env } from "@/lib/env";
 import { isPageKind } from "@/lib/page-kinds";
-import { createSitePageForUser, deleteSitePageForUser, renameSitePageForUser, syncSiteChromeForUser } from "@/lib/site-pages";
-import { sitePagesTag, siteTag } from "@/lib/tenant";
+import { createSitePageForUser, deleteSitePageForUser, publishDraftPagesForUser, renameSitePageForUser, syncSiteChromeForUser } from "@/lib/site-pages";
+import { forgetUnknownHost, siteHostTag, sitePagesTag, siteTag } from "@/lib/tenant";
 
 export type PageActionResult = { ok: true; pageId?: string; updated?: number } | { ok: false; field?: "title" | "slug"; error: string };
 
@@ -63,4 +63,18 @@ export async function syncChrome(siteId: unknown): Promise<PageActionResult> {
   if (!result.ok) return result;
   refresh(siteId);
   return { ok: true, updated: result.updated };
+}
+
+/** Publie d'un coup les pages encore en brouillon (pages d'une nouvelle boutique). */
+export async function publishDrafts(siteId: unknown): Promise<PageActionResult> {
+  const user = await userId();
+  if (!user) return SESSION_EXPIRED;
+  if (typeof siteId !== "string") return { ok: false, error: "Site introuvable" };
+  const result = await publishDraftPagesForUser(user, siteId);
+  if (!result.ok) return result;
+  refresh(siteId);
+  // Premier passage en ligne possible : l'adresse du site est relue tout de suite.
+  updateTag(siteHostTag(`${result.subdomain}.${env.SITES_ROOT_DOMAIN}`));
+  forgetUnknownHost(`${result.subdomain}.${env.SITES_ROOT_DOMAIN}`);
+  return { ok: true, updated: result.published };
 }

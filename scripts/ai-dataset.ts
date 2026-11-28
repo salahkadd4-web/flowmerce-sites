@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- commande en ligne : ses résultats sont écrits sur la sortie standard. */
 // scripts/ai-dataset.ts — commande de l'équipe Flowmerce pour le dataset IA.
 // Voir docs/ai-dataset.md. Hors des boutiques : à lancer à la main ou par une tâche
 // planifiée, jamais depuis une page.
