@@ -24,6 +24,8 @@ export type PageRootProps = {
   corners?: Corners;
   stickyOrder?: boolean;
   stickyLabel?: string;
+  /** Description pour les moteurs de recherche et le partage (160 caractères). */
+  description?: string;
 };
 export type PageContent = { root: { props: PageRootProps }; content: PageBlock[] };
 
@@ -34,6 +36,7 @@ const isTitle = (value: unknown): value is string => typeof value === "string" &
 const isProductId = (value: unknown): value is string => typeof value === "string" && value.length <= 40;
 const isBrandColor = (value: unknown): value is string => typeof value === "string" && HEX_COLOR.test(value);
 const isStickyLabel = (value: unknown): value is string => typeof value === "string" && value.length <= 30;
+const isDescription = (value: unknown): value is string => typeof value === "string" && value.length <= 160;
 
 const RootSchema = z
   .object({ props: z.record(z.unknown()).default({}) })
@@ -60,6 +63,7 @@ function rootProps(props: Record<string, unknown>): PageRootProps {
     ...(isCorners(props.corners) ? { corners: props.corners } : {}),
     ...(typeof props.stickyOrder === "boolean" ? { stickyOrder: props.stickyOrder } : {}),
     ...(isStickyLabel(props.stickyLabel) && props.stickyLabel.trim() !== "" ? { stickyLabel: props.stickyLabel.trim() } : {}),
+    ...(isDescription(props.description) && props.description.trim() !== "" ? { description: props.description.trim() } : {}),
   };
 }
 
@@ -98,6 +102,8 @@ export function validatePageContent(
   if (corners !== undefined && !isCorners(corners)) return { ok: false, error: "« Forme des coins » invalide" };
   if (stickyOrder !== undefined && typeof stickyOrder !== "boolean") return { ok: false, error: "« Bouton collé » invalide" };
   if (stickyLabel !== undefined && !isStickyLabel(stickyLabel)) return { ok: false, error: "« Texte du bouton collé » : 30 caractères au plus" };
+  const { description } = shape.data.root.props;
+  if (description !== undefined && !isDescription(description)) return { ok: false, error: "« Description » : 160 caractères au plus" };
 
   const blocks: PageBlock[] = [];
   for (const raw of shape.data.content) {

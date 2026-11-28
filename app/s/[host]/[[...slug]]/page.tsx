@@ -10,6 +10,8 @@ import { notFound } from "next/navigation";
 import { puckConfig } from "@/blocks/puck.config";
 import { PUBLIC_FIELD_TRANSFORMS } from "@/blocks/render-transforms";
 import { pageTitle } from "@/lib/page-title";
+import { pageDescription, pageImage } from "@/lib/seo";
+import { siteBase } from "@/lib/site-base";
 import { getStorefront } from "@/lib/storefront";
 import { getPage, getSiteByHost } from "@/lib/tenant";
 
@@ -29,7 +31,18 @@ async function load(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);
   if (!data) return {};
-  return { title: pageTitle(data.page.content.root.props.title, data.page.title, data.site.name) };
+  const { slug } = await params;
+  const base = siteBase(data.site.subdomain);
+  const url = `${base}/${(slug ?? []).join("/")}`;
+  const title = pageTitle(data.page.content.root.props.title, data.page.title, data.site.name);
+  const description = pageDescription(data.page.content) ?? undefined;
+  const image = pageImage(data.page.content, base);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, siteName: data.site.name, type: "website", locale: data.page.content.root.props.lang === "ar" ? "ar_DZ" : "fr_DZ", ...(image ? { images: [image] } : {}) },
+  };
 }
 
 export default async function SitePage({ params }: Props) {

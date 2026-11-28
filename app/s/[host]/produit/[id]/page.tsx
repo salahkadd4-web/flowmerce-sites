@@ -12,6 +12,8 @@ import { puckConfig } from "@/blocks/puck.config";
 import { PUBLIC_FIELD_TRANSFORMS } from "@/blocks/render-transforms";
 import { productPageContent } from "@/lib/product-page";
 import { getRelated } from "@/lib/catalogue-query";
+import { jsonLdScript, productJsonLd } from "@/lib/seo";
+import { siteBase } from "@/lib/site-base";
 import { getStorefront } from "@/lib/storefront";
 import { getPage, getSiteByHost } from "@/lib/tenant";
 
@@ -34,7 +36,12 @@ async function load(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await load(params);
   if (!data) return {};
-  return { title: `${data.product.name} — ${data.site.name}`, description: data.product.description.slice(0, 160) || undefined };
+  const base = siteBase(data.site.subdomain);
+  const title = `${data.product.name} — ${data.site.name}`;
+  const description = data.product.description.slice(0, 160) || undefined;
+  const url = `${base}/produit/${data.product.id}`;
+  const image = data.product.images[0] ? `${base}${data.product.images[0].url}` : undefined;
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, siteName: data.site.name, type: "website", ...(image ? { images: [image] } : {}) } };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -42,6 +49,11 @@ export default async function ProductPage({ params }: Props) {
   if (!data) notFound();
   return (
     <main className="min-h-dvh">
+      <script
+        type="application/ld+json"
+        // Données du serveur (produit relu en base), échappées par jsonLdScript.
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(productJsonLd(data.product, `${siteBase(data.site.subdomain)}/produit/${data.product.id}`, siteBase(data.site.subdomain))) }}
+      />
       <Render
         config={puckConfig}
         fieldTransforms={PUBLIC_FIELD_TRANSFORMS}

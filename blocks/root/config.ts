@@ -26,6 +26,7 @@ type RootRenderProps = {
 export const rootConfig: NonNullable<Config["root"]> = {
   fields: {
     title: { type: "text", label: "Titre de la page (onglet du navigateur)" },
+    description: { type: "textarea", label: "Description pour Google et les réseaux sociaux (160 caractères)" },
     lang: {
       type: "radio",
       label: "Langue de la page",
@@ -58,6 +59,7 @@ export const rootConfig: NonNullable<Config["root"]> = {
   },
   defaultProps: {
     title: "",
+    description: "",
     lang: "fr",
     headingFont: "system",
     bodyFont: "system",
