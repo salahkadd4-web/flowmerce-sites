@@ -24,3 +24,6 @@ coverage/
 
 # Fichiers envoyés par les vendeurs (pilote de stockage local)
 storage/
+
+# Exports du dataset IA (npm run ai:dataset -- process) : jamais dans le dépôt.
+ai-exports/
