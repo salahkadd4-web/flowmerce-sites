@@ -22,12 +22,18 @@ const STORE_PAGES: Record<PageLang, { title: string; slug: string; kind: PageKin
   fr: [
     { title: "À propos", slug: "a-propos", kind: "about" },
     { title: "Contact", slug: "contact", kind: "contact" },
-    { title: "Conditions de vente", slug: "conditions-de-vente", kind: "terms" },
+    { title: "Questions fréquentes", slug: "faq", kind: "faq" },
+    { title: "Conditions générales de vente", slug: "conditions-de-vente", kind: "terms" },
+    { title: "Politique de confidentialité", slug: "confidentialite", kind: "privacy" },
+    { title: "Retours et remboursements", slug: "retours", kind: "returns" },
   ],
   ar: [
     { title: "من نحن", slug: "a-propos", kind: "about" },
     { title: "اتصل بنا", slug: "contact", kind: "contact" },
-    { title: "شروط البيع", slug: "conditions-de-vente", kind: "terms" },
+    { title: "الأسئلة الشائعة", slug: "faq", kind: "faq" },
+    { title: "شروط البيع العامة", slug: "conditions-de-vente", kind: "terms" },
+    { title: "سياسة الخصوصية", slug: "confidentialite", kind: "privacy" },
+    { title: "الإرجاع والاسترداد", slug: "retours", kind: "returns" },
   ],
 };
 

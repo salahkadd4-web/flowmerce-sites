@@ -203,18 +203,23 @@ describe("assistant : boutique", () => {
     if (!result.ok) throw new Error(result.error);
     expect(await prisma.site.findUniqueOrThrow({ where: { id: result.siteId } })).toMatchObject({ type: "STORE" });
     const pages = await prisma.page.findMany({ where: { siteId: result.siteId }, orderBy: { createdAt: "asc" } });
-    expect(pages.map((p) => p.slug)).toEqual(["", "a-propos", "contact", "conditions-de-vente"]);
+    expect(pages.map((p) => p.slug)).toEqual(["", "a-propos", "contact", "faq", "conditions-de-vente", "confidentialite", "retours"]);
     // Les nouvelles pages reprennent l'en-tête (avec le panier) et le pied de page de l'accueil.
     const about = pages[1].draft as { content: { type: string; props: { showCart?: boolean; phone?: string } }[] };
     expect(about.content[0]).toMatchObject({ type: "Header", props: { showCart: true } });
     expect(about.content.at(-1)).toMatchObject({ type: "Footer", props: { phone: "0555 12 34 56" } });
+    // Le pied de page de la boutique mène aux pages légales.
+    const footer = about.content.at(-1) as unknown as { props: { links: { href: string }[] } };
+    expect(footer.props.links.map((l) => l.href)).toEqual(["/conditions-de-vente", "/confidentialite", "/retours", "/faq"]);
+    // La FAQ est une vraie section de questions.
+    expect((pages[3].draft as { content: { type: string }[] }).content.map((b) => b.type)).toContain("Faq");
   });
 
   it("une boutique en arabe : pages aux titres arabes", async () => {
     const result = await createSiteForUser(USER, { name: "متجري", subdomain: "boutique-ar", templateId: "boutique", type: "STORE", locale: "ar" });
     if (!result.ok) throw new Error(result.error);
     const titles = (await prisma.page.findMany({ where: { siteId: result.siteId, slug: { not: "" } }, orderBy: { createdAt: "asc" } })).map((p) => p.title);
-    expect(titles).toEqual(["من نحن", "اتصل بنا", "شروط البيع"]);
+    expect(titles).toEqual(["من نحن", "اتصل بنا", "الأسئلة الشائعة", "شروط البيع العامة", "سياسة الخصوصية", "الإرجاع والاسترداد"]);
   });
 
   it("une landing page n'a pas d'autres pages", async () => {

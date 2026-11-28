@@ -46,8 +46,8 @@ const FOOTER_TEXT_SIZES = { s: "text-[13px]", m: "text-[14px]", l: "text-base", 
 
 const DEFAULTS = { tone: "dark" as const, className: "bg-deep", padding: "py-10", width: "max-w-3xl" };
 
-type Props = Omit<FooterProps, "id" | "shopName" | "returnPolicy" | "typography" | "style"> &
-  Partial<Pick<FooterProps, "typography" | "style">> & {
+type Props = Omit<FooterProps, "id" | "shopName" | "returnPolicy" | "typography" | "style" | "links"> &
+  Partial<Pick<FooterProps, "typography" | "style" | "links">> & {
   shopName: ReactNode;
   returnPolicy: ReactNode;
   lang?: PageLang;
@@ -62,7 +62,8 @@ function BrandIcon({ name }: { name: keyof typeof BRAND_PATHS }) {
 }
 
 export function Footer(props: Props) {
-  const { shopName, phone, email, returnPolicy, typography = DEFAULT_TYPOGRAPHY, style = DEFAULT_SECTION_STYLE, lang = "fr" } = props;
+  const { shopName, phone, email, returnPolicy, typography = DEFAULT_TYPOGRAPHY, style = DEFAULT_SECTION_STYLE, lang = "fr", links = [] } = props;
+  const pageLinks = links.filter((item) => item.label.trim() !== "" && item.href !== "" && isSafeHref(item.href));
   const tone = sectionTone(style, DEFAULTS.tone);
   const auto = AUTO[tone];
   const link = LINK[tone];
@@ -122,6 +123,18 @@ export function Footer(props: Props) {
             <p className={`font-semibold ${auto.title}`}>{BUYER_TEXT[lang].returnPolicy}</p>
             <RichText value={returnPolicy} className="leading-relaxed" />
           </div>
+        )}
+
+        {pageLinks.length > 0 && (
+          <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-[13px]">
+            {pageLinks.map((item, index) => (
+              <li key={index}>
+                <a href={item.href} className={`${auto.text} hover:underline`}>
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
 
         {hasText(shopName) && (

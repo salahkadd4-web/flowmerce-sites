@@ -251,7 +251,25 @@
           "minHeight": 0,
           "spacing": "normal",
           "width": "normal"
-        }
+        },
+        "links": [
+          {
+            "label": "Conditions de vente",
+            "href": "/conditions-de-vente"
+          },
+          {
+            "label": "Confidentialité",
+            "href": "/confidentialite"
+          },
+          {
+            "label": "Retours et remboursements",
+            "href": "/retours"
+          },
+          {
+            "label": "Questions fréquentes",
+            "href": "/faq"
+          }
+        ]
       }
     }
   ]

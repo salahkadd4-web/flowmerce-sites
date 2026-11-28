@@ -4,7 +4,7 @@
 import type { PageLang } from "@/blocks/i18n";
 import { sectionStyleSchema, typographySchema } from "@/blocks/style";
 
-export const PAGE_KINDS = ["blank", "about", "contact", "terms"] as const;
+export const PAGE_KINDS = ["blank", "about", "contact", "faq", "terms", "privacy", "returns"] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
 export function isPageKind(value: unknown): value is PageKind {
@@ -15,12 +15,15 @@ export const PAGE_KIND_LABELS: Record<PageKind, { name: string; title: string; h
   blank: { name: "Page vide", title: "", hint: "Un titre et un texte, à remplir." },
   about: { name: "À propos", title: "À propos", hint: "Votre histoire et vos engagements." },
   contact: { name: "Contact", title: "Contact", hint: "Comment vous joindre avant de commander." },
-  terms: { name: "Conditions de vente", title: "Conditions de vente", hint: "Livraison, paiement, échanges et retours." },
+  faq: { name: "Questions fréquentes", title: "Questions fréquentes", hint: "Les réponses aux doutes avant d'acheter." },
+  terms: { name: "Conditions générales de vente", title: "Conditions générales de vente", hint: "Commande, livraison, paiement, échanges." },
+  privacy: { name: "Confidentialité", title: "Politique de confidentialité", hint: "Les données des acheteurs et leur usage." },
+  returns: { name: "Retours et remboursements", title: "Retours et remboursements", hint: "Conditions d'échange et de remboursement." },
 };
 
 type Text = { title: string; body: string };
 
-const TEXTS: Record<PageLang, Record<Exclude<PageKind, "blank">, Text> & { blank: string }> = {
+const TEXTS: Record<PageLang, Record<Exclude<PageKind, "blank" | "faq">, Text> & { blank: string }> = {
   fr: {
     blank: "<p>Écrivez ici le contenu de la page.</p>",
     about: {
@@ -34,6 +37,14 @@ const TEXTS: Record<PageLang, Record<Exclude<PageKind, "blank">, Text> & { blank
     terms: {
       title: "Conditions de vente",
       body: "<p><strong>Commande.</strong> Après votre commande, nous vous appelons pour la confirmer avant l'envoi.</p><p><strong>Livraison.</strong> À domicile ou au bureau de livraison, en 2 à 5 jours ouvrables selon votre wilaya. Les frais sont indiqués avant de valider la commande.</p><p><strong>Paiement.</strong> En espèces, à la livraison.</p><p><strong>Échanges et retours.</strong> Sous 7 jours après la réception, article non utilisé et dans son emballage d'origine.</p>",
+    },
+    privacy: {
+      title: "Politique de confidentialité",
+      body: "<p><strong>Ce que nous recueillons.</strong> Pour livrer votre commande : votre nom, votre numéro de téléphone, votre wilaya, votre commune et votre adresse.</p><p><strong>Pourquoi.</strong> Seulement pour confirmer, préparer et livrer votre commande, et vous contacter à son sujet. Ces données ne sont ni vendues ni louées ; elles sont transmises au livreur pour la livraison.</p><p><strong>Combien de temps.</strong> Le temps nécessaire au suivi de la commande et à nos obligations légales.</p><p><strong>Vos droits.</strong> Conformément à la loi n° 18-07 relative à la protection des personnes physiques dans le traitement des données à caractère personnel, vous pouvez demander l'accès à vos données, leur correction ou leur suppression en nous contactant.</p><p><em>À compléter par le vendeur : identité de la boutique et moyen de contact.</em></p>",
+    },
+    returns: {
+      title: "Retours et remboursements",
+      body: "<p><strong>Délai.</strong> Vous pouvez demander un échange ou un remboursement dans les 7 jours qui suivent la réception.</p><p><strong>Conditions.</strong> L'article n'a pas été utilisé, il est complet et dans son emballage d'origine.</p><p><strong>Comment faire.</strong> Appelez-nous ou écrivez-nous avec votre numéro de commande : nous organisons le retour.</p><p><strong>Remboursement.</strong> Après réception et vérification de l'article, sous 7 jours.</p><p><em>À adapter par le vendeur : frais de retour, articles exclus.</em></p>",
     },
   },
   ar: {
@@ -50,13 +61,50 @@ const TEXTS: Record<PageLang, Record<Exclude<PageKind, "blank">, Text> & { blank
       title: "شروط البيع",
       body: "<p><strong>الطلب.</strong> بعد طلبك، نتصل بك لتأكيده قبل الإرسال.</p><p><strong>التوصيل.</strong> إلى المنزل أو إلى مكتب التوصيل، خلال 2 إلى 5 أيام عمل حسب ولايتك. تظهر المصاريف قبل تأكيد الطلب.</p><p><strong>الدفع.</strong> نقداً عند الاستلام.</p><p><strong>الاستبدال والإرجاع.</strong> خلال 7 أيام من الاستلام، لمنتج غير مستعمل وفي تغليفه الأصلي.</p>",
     },
+    privacy: {
+      title: "سياسة الخصوصية",
+      body: "<p><strong>ما نجمعه.</strong> لتوصيل طلبك: اسمك ورقم هاتفك وولايتك وبلديتك وعنوانك.</p><p><strong>لماذا.</strong> فقط لتأكيد طلبك وتحضيره وتوصيله والتواصل معك بشأنه. لا تُباع هذه المعلومات ولا تُؤجَّر، وتُرسَل إلى عامل التوصيل لإتمام التوصيل.</p><p><strong>مدة الحفظ.</strong> المدة اللازمة لمتابعة الطلب ولالتزاماتنا القانونية.</p><p><strong>حقوقك.</strong> طبقاً للقانون رقم 18-07 المتعلق بحماية الأشخاص الطبيعيين في مجال معالجة المعطيات ذات الطابع الشخصي، يمكنك طلب الاطلاع على معطياتك أو تصحيحها أو حذفها بالتواصل معنا.</p><p><em>يُكمّلها البائع: هوية المتجر ووسيلة الاتصال.</em></p>",
+    },
+    returns: {
+      title: "الإرجاع والاسترداد",
+      body: "<p><strong>المدة.</strong> يمكنك طلب الاستبدال أو الاسترداد خلال 7 أيام من الاستلام.</p><p><strong>الشروط.</strong> المنتج غير مستعمل، كامل وفي تغليفه الأصلي.</p><p><strong>الطريقة.</strong> اتصل بنا أو راسلنا مع رقم طلبك: نتكفّل بتنظيم الإرجاع.</p><p><strong>الاسترداد.</strong> بعد استلام المنتج والتحقق منه، خلال 7 أيام.</p><p><em>يُعدّلها البائع: مصاريف الإرجاع والمنتجات المستثناة.</em></p>",
+    },
   },
 };
 
 const newId = (type: string) => `${type}-${crypto.randomUUID()}`;
 
 /** Section de texte de départ d'une page (le titre de la page vide est celui de la page). */
+const FAQ: Record<PageLang, { title: string; items: { question: string; answer: string }[] }> = {
+  fr: {
+    title: "Questions fréquentes",
+    items: [
+      { question: "Quand vais-je recevoir ma commande ?", answer: "En 2 à 5 jours ouvrables selon votre wilaya. Nous vous appelons avant l'envoi pour confirmer l'adresse." },
+      { question: "Comment se passe le paiement ?", answer: "En espèces, à la livraison. Vous ne payez rien en ligne." },
+      { question: "Combien coûte la livraison ?", answer: "Le prix dépend de votre wilaya et du mode choisi (domicile ou bureau). Il s'affiche avant que vous validiez la commande." },
+      { question: "Puis-je échanger un article ?", answer: "Oui, dans les 7 jours après la réception, s'il n'a pas été utilisé. Consultez la page Retours et remboursements." },
+    ],
+  },
+  ar: {
+    title: "الأسئلة الشائعة",
+    items: [
+      { question: "متى يصلني طلبي؟", answer: "خلال 2 إلى 5 أيام عمل حسب ولايتك. نتصل بك قبل الإرسال لتأكيد العنوان." },
+      { question: "كيف يتم الدفع؟", answer: "نقداً عند الاستلام. لا تدفع أي شيء عبر الإنترنت." },
+      { question: "كم تكلفة التوصيل؟", answer: "يتوقف السعر على ولايتك وطريقة التوصيل (المنزل أو المكتب)، ويظهر قبل تأكيد الطلب." },
+      { question: "هل يمكنني استبدال منتج؟", answer: "نعم، خلال 7 أيام من الاستلام إذا لم يُستعمل. راجع صفحة الإرجاع والاسترداد." },
+    ],
+  },
+};
+
 export function kindBlocks(kind: PageKind, lang: PageLang, pageTitle: string): { type: string; props: Record<string, unknown> }[] {
+  if (kind === "faq") {
+    return [
+      {
+        type: "Faq",
+        props: { id: newId("Faq"), title: FAQ[lang].title, items: FAQ[lang].items, typography: typographySchema.parse({ titleSize: "l" }), style: sectionStyleSchema.parse({ spacing: "airy" }) },
+      },
+    ];
+  }
   const text = kind === "blank" ? { title: pageTitle, body: TEXTS[lang].blank } : TEXTS[lang][kind];
   return [
     {
