@@ -1,22 +1,23 @@
 // lib/ai/dataset.ts — préparation du dataset du futur générateur de sites.
 //
 // Séparé des boutiques : tables AiTraining* uniquement, jamais appelé par une page
-// publique ni par l'éditeur. Opéré par l'équipe Flowmerce (npm run ai:dataset),
-// de façon asynchrone : une demande d'export (QUEUED) est traitée plus tard.
+// publique ni par l'éditeur. Opéré par l'équipe Flowmerce (npm run ai:dataset), de
+// façon asynchrone : une demande d'export (QUEUED) est traitée plus tard.
 //
-//   collectCandidates   copie nettoyée et classée de chaque modèle AUTORISÉ
+//   collectCandidates   copie nettoyée et classée de chaque page d'un site AUTORISÉ
 //   buildDatasetVersion version figée des copies encore autorisées (consentement revérifié)
 //   requestExport       demande d'export d'une version
 //   processExports      écrit les exports demandés (JSONL), consentement revérifié
 //
-// Le consentement est vérifié à chaque étape : un modèle retiré entre deux étapes
-// n'est jamais exporté.
+// Le consentement (case du formulaire de création du site) est vérifié à chaque étape :
+// un site retiré entre deux étapes n'est jamais exporté.
 
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { templateById } from "@/templates";
 import { classifyTemplate } from "./classify";
 import { CONSENT_PURPOSE } from "./consent-text";
 import { contentHash, sanitizeTemplate, type Snapshot } from "./sanitize";
@@ -38,67 +39,81 @@ export function personalDataFindings(snapshot: Snapshot): string[] {
   return findings;
 }
 
-/** Copie nettoyée de chaque modèle autorisé (une par version de contenu). */
+/** Secteur d'un site : celui du modèle de départ, quand il est connu. */
+function sectorOf(templateRef: string | null): string {
+  if (!templateRef || templateRef.startsWith("perso:")) return "Inconnu";
+  return templateById(templateRef)?.category ?? "Inconnu";
+}
+
+async function grantedSites(siteIds: (string | null)[]): Promise<Set<string>> {
+  const ids = [...new Set(siteIds.filter((id): id is string => id !== null))];
+  if (ids.length === 0) return new Set();
+  const rows = await prisma.siteConsent.findMany({ where: { granted: true, purpose: CONSENT_PURPOSE, siteId: { in: ids } }, select: { siteId: true } });
+  return new Set(rows.map((row) => row.siteId));
+}
+
+/** Copie nettoyée de chaque page d'un site autorisé (une par version de contenu). */
 export async function collectCandidates(): Promise<{ collected: number; skipped: number; rejected: number; excluded: number }> {
-  // Défense en profondeur : une copie dont le modèle n'est plus autorisé (ou supprimé) est exclue.
-  const stale = await prisma.aiTrainingCandidate.findMany({ where: { status: "ELIGIBLE" }, select: { id: true, sourceTemplateId: true } });
-  const allowed = new Set(
-    (await prisma.templateConsent.findMany({ where: { granted: true, templateId: { in: stale.map((c) => c.sourceTemplateId) } }, select: { templateId: true } })).map((c) => c.templateId),
-  );
-  const toExclude = stale.filter((c) => !allowed.has(c.sourceTemplateId)).map((c) => c.id);
+  // Défense en profondeur : une copie dont le site n'est plus autorisé est exclue.
+  const current = await prisma.aiTrainingCandidate.findMany({ where: { status: "ELIGIBLE" }, select: { id: true, sourceSiteId: true } });
+  const allowed = await grantedSites(current.map((c) => c.sourceSiteId));
+  const toExclude = current.filter((c) => !c.sourceSiteId || !allowed.has(c.sourceSiteId)).map((c) => c.id);
   if (toExclude.length) {
     await prisma.aiTrainingCandidate.updateMany({ where: { id: { in: toExclude } }, data: { status: "EXCLUDED", excludedAt: new Date(), excludedReason: "consent-missing" } });
   }
 
-  const templates = await prisma.customTemplate.findMany({
-    where: { consent: { granted: true, purpose: CONSENT_PURPOSE } },
-    select: { id: true, tenantId: true, category: true, siteType: true, data: true, consent: { select: { textVersion: true } } },
+  const sites = await prisma.site.findMany({
+    where: { aiConsent: { granted: true, purpose: CONSENT_PURPOSE } },
+    select: { id: true, tenantId: true, type: true, aiConsent: { select: { textVersion: true, templateRef: true } }, pages: { select: { id: true, draft: true, published: true } } },
   });
   let collected = 0;
   let skipped = 0;
   let rejected = 0;
-  for (const template of templates) {
-    const { snapshot, removed } = sanitizeTemplate(template.data);
-    const findings = personalDataFindings(snapshot);
-    if (findings.length) {
-      rejected++;
-      await prisma.aiTrainingAuditLog.create({ data: { action: "candidate.reject", templateId: template.id, tenantId: template.tenantId, detail: { findings } } });
-      continue;
+  for (const site of sites) {
+    for (const page of site.pages) {
+      // La version publiée (ce que voient les acheteurs), sinon le brouillon.
+      const { snapshot, removed } = sanitizeTemplate(page.published ?? page.draft);
+      const findings = personalDataFindings(snapshot);
+      if (findings.length) {
+        rejected++;
+        await prisma.aiTrainingAuditLog.create({ data: { action: "candidate.reject", tenantId: site.tenantId, detail: { siteId: site.id, pageId: page.id, findings } } });
+        continue;
+      }
+      const hash = contentHash(snapshot);
+      const exists = await prisma.aiTrainingCandidate.findUnique({ where: { sourceId_contentHash: { sourceId: page.id, contentHash: hash } }, select: { id: true } });
+      if (exists) {
+        skipped++;
+        continue;
+      }
+      const metadata = classifyTemplate(snapshot, { siteType: site.type, sector: sectorOf(site.aiConsent!.templateRef) });
+      const candidate = await prisma.aiTrainingCandidate.create({
+        data: {
+          sourceId: page.id,
+          sourceKind: "page",
+          sourceSiteId: site.id,
+          sourceTenantId: site.tenantId,
+          contentHash: hash,
+          snapshot: snapshot as unknown as Prisma.InputJsonValue,
+          metadata: metadata as unknown as Prisma.InputJsonValue,
+          consentTextVersion: site.aiConsent!.textVersion,
+        },
+        select: { id: true },
+      });
+      await prisma.aiTrainingAuditLog.create({ data: { action: "candidate.collect", tenantId: site.tenantId, candidateId: candidate.id, detail: { siteId: site.id, pageId: page.id, removed, contentHash: hash } } });
+      collected++;
     }
-    const hash = contentHash(snapshot);
-    const exists = await prisma.aiTrainingCandidate.findUnique({ where: { sourceTemplateId_contentHash: { sourceTemplateId: template.id, contentHash: hash } }, select: { id: true } });
-    if (exists) {
-      skipped++;
-      continue;
-    }
-    const metadata = classifyTemplate(snapshot, { siteType: template.siteType, sector: template.category });
-    const candidate = await prisma.aiTrainingCandidate.create({
-      data: {
-        sourceTemplateId: template.id,
-        sourceTenantId: template.tenantId,
-        contentHash: hash,
-        snapshot: snapshot as unknown as Prisma.InputJsonValue,
-        metadata: metadata as unknown as Prisma.InputJsonValue,
-        consentTextVersion: template.consent!.textVersion,
-      },
-      select: { id: true },
-    });
-    await prisma.aiTrainingAuditLog.create({ data: { action: "candidate.collect", templateId: template.id, tenantId: template.tenantId, candidateId: candidate.id, detail: { removed, contentHash: hash } } });
-    collected++;
   }
   return { collected, skipped, rejected, excluded: toExclude.length };
 }
 
-/** Nouvelle version du dataset : la dernière copie de chaque modèle encore autorisé. */
+/** Nouvelle version du dataset : la dernière copie de chaque page d'un site encore autorisé. */
 export async function buildDatasetVersion(datasetName: string, purpose = CONSENT_PURPOSE): Promise<{ versionId: string; version: number; itemCount: number }> {
   const dataset = await prisma.aiTrainingDataset.upsert({ where: { name: datasetName }, update: {}, create: { name: datasetName, purpose } });
   const candidates = await prisma.aiTrainingCandidate.findMany({ where: { status: "ELIGIBLE" }, orderBy: { createdAt: "desc" } });
-  const granted = new Set(
-    (await prisma.templateConsent.findMany({ where: { granted: true, templateId: { in: candidates.map((c) => c.sourceTemplateId) } }, select: { templateId: true } })).map((c) => c.templateId),
-  );
+  const granted = await grantedSites(candidates.map((c) => c.sourceSiteId));
   const latest = new Map<string, string>();
   for (const candidate of candidates) {
-    if (granted.has(candidate.sourceTemplateId) && !latest.has(candidate.sourceTemplateId)) latest.set(candidate.sourceTemplateId, candidate.id);
+    if (candidate.sourceSiteId && granted.has(candidate.sourceSiteId) && !latest.has(candidate.sourceId)) latest.set(candidate.sourceId, candidate.id);
   }
   const last = await prisma.aiTrainingDatasetVersion.findFirst({ where: { datasetId: dataset.id }, orderBy: { version: "desc" }, select: { version: true } });
   const version = (last?.version ?? 0) + 1;
@@ -113,14 +128,14 @@ export async function buildDatasetVersion(datasetName: string, purpose = CONSENT
 export async function requestExport(versionId: string, requestedBy: string): Promise<{ ok: true; exportId: string } | { ok: false; error: string }> {
   const version = await prisma.aiTrainingDatasetVersion.findUnique({ where: { id: versionId }, select: { id: true, stale: true } });
   if (!version) return { ok: false, error: "Version introuvable" };
-  if (version.stale) return { ok: false, error: "Version à régénérer : un modèle y a été retiré" };
+  if (version.stale) return { ok: false, error: "Version à régénérer : un site y a été retiré" };
   const created = await prisma.aiTrainingExport.create({ data: { versionId, requestedBy }, select: { id: true } });
   await prisma.aiTrainingAuditLog.create({ data: { action: "export.request", versionId, exportId: created.id, detail: { requestedBy } } });
   return { ok: true, exportId: created.id };
 }
 
-/** Pseudonyme stable d'un modèle source dans un export (l'identifiant réel reste en base). */
-const sourceRef = (templateId: string) => createHash("sha256").update(`template:${templateId}`).digest("hex").slice(0, 16);
+/** Pseudonyme stable d'une page source dans un export (l'identifiant réel reste en base). */
+const sourceRef = (pageId: string) => createHash("sha256").update(`page:${pageId}`).digest("hex").slice(0, 16);
 
 /** Traite les exports en attente : un fichier JSONL par export, consentement revérifié ligne par ligne. */
 export async function processExports(outDir: string): Promise<{ done: number; failed: number }> {
@@ -133,20 +148,18 @@ export async function processExports(outDir: string): Promise<{ done: number; fa
     if (claimed.count === 0) continue;
     try {
       const fresh = await prisma.aiTrainingDatasetVersion.findUniqueOrThrow({ where: { id: job.versionId }, select: { stale: true } });
-      if (fresh.stale) throw new Error("Version à régénérer : un modèle y a été retiré");
+      if (fresh.stale) throw new Error("Version à régénérer : un site y a été retiré");
       const items = await prisma.aiTrainingDatasetItem.findMany({ where: { versionId: job.versionId }, include: { candidate: true } });
-      const granted = new Set(
-        (await prisma.templateConsent.findMany({ where: { granted: true, templateId: { in: items.map((i) => i.candidate.sourceTemplateId) } }, select: { templateId: true } })).map((c) => c.templateId),
-      );
+      const granted = await grantedSites(items.map((i) => i.candidate.sourceSiteId));
       const lines: string[] = [];
       for (const { candidate } of items) {
-        if (candidate.status !== "ELIGIBLE" || !granted.has(candidate.sourceTemplateId)) continue;
+        if (candidate.status !== "ELIGIBLE" || !candidate.sourceSiteId || !granted.has(candidate.sourceSiteId)) continue;
         if (personalDataFindings(candidate.snapshot as unknown as Snapshot).length) continue;
         lines.push(
           JSON.stringify({
             formatVersion: EXAMPLE_FORMAT_VERSION,
             exampleId: candidate.id,
-            provenance: { source: sourceRef(candidate.sourceTemplateId), contentHash: candidate.contentHash, consentTextVersion: candidate.consentTextVersion, collectedAt: candidate.createdAt.toISOString() },
+            provenance: { source: sourceRef(candidate.sourceId), contentHash: candidate.contentHash, consentTextVersion: candidate.consentTextVersion, collectedAt: candidate.createdAt.toISOString() },
             metadata: candidate.metadata,
             // Configuration Puck validée par l'application : jamais du code exécutable.
             page: candidate.snapshot,

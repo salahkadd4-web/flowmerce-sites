@@ -58,8 +58,6 @@ export type TemplateCardData = {
   preview: string | null;
   cover?: { image: string | null; color: string | null; title: string };
   siteType: "LANDING" | "STORE";
-  /** Modèle personnel : son consentement IA est-il accordé ? */
-  aiConsent?: boolean;
 };
 
 export type TemplatesState = {
@@ -85,7 +83,6 @@ export async function listTemplates(): Promise<{ ok: true; state: TemplatesState
         preview: null,
         cover: t.cover,
         siteType: t.siteType,
-        aiConsent: t.consent.granted,
       })),
     },
   };
@@ -106,18 +103,11 @@ export async function saveAsTemplate(
   name: unknown,
   category: unknown,
   data: unknown,
-  options: { description?: unknown; siteType?: unknown; aiConsent?: unknown } = {},
+  options: { description?: unknown; siteType?: unknown } = {},
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const userId = await currentUserId();
-  const session = await auth();
   if (!userId) return { ok: false, error: SESSION_EXPIRED };
-  const result = await saveCustomTemplate(userId, name, category, data, {
-    description: options.description,
-    siteType: options.siteType,
-    // Seul un vrai « true » vaut accord : jamais par défaut.
-    aiConsent: options.aiConsent === true,
-    actor: session?.user?.email ?? userId,
-  });
+  const result = await saveCustomTemplate(userId, name, category, data, { description: options.description, siteType: options.siteType });
   return result.ok ? { ok: true } : result;
 }
 

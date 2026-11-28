@@ -15,6 +15,8 @@ export type OwnerSite = {
   homePageId: string | null;
   /** « Prêt à vendre » : ce qu'il manque pour recevoir des commandes. */
   checklist: LaunchChecklist;
+  /** Case IA cochée à la création, et pas retirée depuis. */
+  aiConsent: boolean;
 };
 
 export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[]> {
@@ -30,6 +32,7 @@ export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[
       tenantId: true,
       pages: { select: { id: true, slug: true, draft: true, published: true } },
       _count: { select: { shipping: true } },
+      aiConsent: { select: { granted: true } },
     },
   });
   // Produits actifs du vendeur, en une requête, pour « Choisir le produit de la page ».
@@ -39,12 +42,13 @@ export async function listSitesForOwner(ownerUserId: string): Promise<OwnerSite[
       ? []
       : (await prisma.product.findMany({ where: { tenantId: { in: tenantIds }, active: true }, select: { id: true } })).map((p) => p.id),
   );
-  return sites.map(({ pages, _count, tenantId: _tenant, ...site }) => {
+  return sites.map(({ pages, _count, tenantId: _tenant, aiConsent, ...site }) => {
     const home = pages.find((page) => page.slug === "") ?? null;
     const draftPages = pages.filter((page) => page.slug !== "" && page.published === null).length;
     return {
       ...site,
       homePageId: home?.id ?? null,
+      aiConsent: aiConsent?.granted ?? false,
       checklist: launchChecklist({
         siteId: site.id,
         pageId: home?.id ?? null,

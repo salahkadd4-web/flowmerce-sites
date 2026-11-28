@@ -102,18 +102,12 @@ it("refuse un nom vide ou trop long", async () => {
   });
 });
 
-it("retire l'accord quand la case est décochée", async () => {
-  await createSiteForUser(USER, { name: "Premier", subdomain: "premier", aiTrainingConsent: true });
-  await createSiteForUser(USER, { name: "Second", subdomain: "second", aiTrainingConsent: false });
-  const tenant = await prisma.tenant.findUniqueOrThrow({ where: { ownerUserId: USER.id } });
-  expect(tenant.aiTrainingConsent).toBe(false);
-  expect(tenant.aiTrainingConsentAt).toBeNull();
-});
-
-it("ne touche pas l'accord quand la case n'est pas transmise", async () => {
-  await createSiteForUser(USER, { name: "Premier", subdomain: "premier", aiTrainingConsent: true });
-  await createSiteForUser(USER, { name: "Second", subdomain: "second" });
-  expect((await prisma.tenant.findUniqueOrThrow({ where: { ownerUserId: USER.id } })).aiTrainingConsent).toBe(true);
+it("l'accord IA vaut pour le site créé seulement (case cochée), jamais pour les suivants", async () => {
+  const first = await createSiteForUser(USER, { name: "Premier", subdomain: "premier", aiConsent: true });
+  const second = await createSiteForUser(USER, { name: "Second", subdomain: "second" });
+  if (!first.ok || !second.ok) throw new Error();
+  expect(await prisma.siteConsent.findUnique({ where: { siteId: first.siteId } })).toMatchObject({ granted: true });
+  expect(await prisma.siteConsent.findUnique({ where: { siteId: second.siteId } })).toBeNull();
 });
 
 describe("assistant de création : produit et livraison en une fois", () => {

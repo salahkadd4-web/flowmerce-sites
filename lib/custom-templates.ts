@@ -6,7 +6,6 @@
 
 import type { Prisma } from "@prisma/client";
 import { validatePageContent } from "@/lib/page-content";
-import { excludeTemplateFromDataset, setTemplateConsent, type ConsentState } from "@/lib/ai/consent";
 import { prisma } from "@/lib/prisma";
 
 export const MAX_CUSTOM_TEMPLATES = 20;
@@ -26,8 +25,6 @@ export type CustomTemplateCard = {
   createdAt: Date;
   description: string;
   siteType: SiteKind;
-  /** Consentement IA de ce modèle (lib/ai/consent.ts). */
-  consent: ConsentState;
   /** Aperçu dessiné de la première section : photo ou couleur de fond, et titre. */
   cover: { image: string | null; color: string | null; title: string };
 };
@@ -73,7 +70,7 @@ export async function saveCustomTemplate(
   name: unknown,
   category: unknown,
   data: unknown,
-  options: { description?: unknown; siteType?: unknown; aiConsent?: boolean; actor?: string } = {},
+  options: { description?: unknown; siteType?: unknown } = {},
 ): Promise<SaveResult> {
   const meta = cleanMeta({ name, category, description: options.description, siteType: options.siteType });
   if (!meta.ok) return meta;
@@ -96,10 +93,6 @@ export async function saveCustomTemplate(
       select: { id: true },
     });
     return { ok: true as const, id: created.id };
-  }).then(async (result) => {
-    // Case cochée seulement (jamais par défaut) : l'accord porte sur ce modèle seul.
-    if (result.ok && options.aiConsent === true) await setTemplateConsent(userId, result.id, true, options.actor ?? userId);
-    return result;
   });
 }
 
@@ -123,7 +116,7 @@ export async function updateCustomTemplate(userId: string, id: unknown, meta: Te
   return { ok: true, id: row.id };
 }
 
-/** Copie d'un modèle, sans son consentement : l'accord ne vaut que pour le modèle accordé. */
+/** Copie d'un modèle personnel (« (copie) » après son nom). */
 export async function duplicateCustomTemplate(userId: string, id: unknown): Promise<SaveResult> {
   if (typeof id !== "string") return { ok: false, error: "Modèle introuvable" };
   const row = await prisma.customTemplate.findFirst({ where: { id, tenant: { ownerUserId: userId } } });
@@ -144,15 +137,9 @@ export async function listCustomTemplates(userId: string): Promise<CustomTemplat
   const rows = await prisma.customTemplate.findMany({
     where: { tenant: { ownerUserId: userId } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, category: true, createdAt: true, data: true, description: true, siteType: true, consent: true },
+    select: { id: true, name: true, category: true, createdAt: true, data: true, description: true, siteType: true },
   });
-  return rows.map(({ data, consent, ...row }) => ({
-    ...row,
-    consent: consent
-      ? { granted: consent.granted, grantedAt: consent.grantedAt, withdrawnAt: consent.withdrawnAt, textVersion: consent.textVersion }
-      : { granted: false, grantedAt: null, withdrawnAt: null, textVersion: null },
-    cover: coverOf(data),
-  }));
+  return rows.map(({ data, ...row }) => ({ ...row, cover: coverOf(data) }));
 }
 
 /** Contenu d'un modèle du vendeur, revalidé ; null s'il n'existe pas ou n'est pas à lui. */
@@ -166,11 +153,6 @@ export async function customTemplateForUser(userId: string, id: unknown): Promis
 
 export async function deleteCustomTemplate(userId: string, id: unknown): Promise<boolean> {
   if (typeof id !== "string") return false;
-  return prisma.$transaction(async (tx) => {
-    const result = await tx.customTemplate.deleteMany({ where: { id, tenant: { ownerUserId: userId } } });
-    if (result.count !== 1) return false;
-    // Un modèle supprimé quitte aussi le dataset, comme après un retrait de consentement.
-    await excludeTemplateFromDataset(tx, id, "template-deleted");
-    return true;
-  });
+  const result = await prisma.customTemplate.deleteMany({ where: { id, tenant: { ownerUserId: userId } } });
+  return result.count === 1;
 }

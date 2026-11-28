@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe, LayoutTemplate, Package, Settings2, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Globe, LayoutTemplate, Package, ShoppingBag, type LucideIcon } from "lucide-react";
 import { FOCUS } from "@/components/dashboard/ui";
 
 type NavItem = { href: string; label: string; sublabel: string; Icon: LucideIcon; exact: boolean };
@@ -15,7 +15,6 @@ const NAV_LINKS: NavItem[] = [
   { href: "/produits", label: "Produits", sublabel: "Catalogue et stock", Icon: Package, exact: false },
   { href: "/commandes", label: "Commandes", sublabel: "À confirmer, à expédier", Icon: ShoppingBag, exact: false },
   { href: "/modeles", label: "Modèles", sublabel: "100 modèles et les vôtres", Icon: LayoutTemplate, exact: false },
-  { href: "/parametres/donnees-ia", label: "Données et IA", sublabel: "Vos consentements", Icon: Settings2, exact: false },
 ];
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {

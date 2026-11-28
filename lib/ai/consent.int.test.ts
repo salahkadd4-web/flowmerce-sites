@@ -1,78 +1,66 @@
 import { CONSENT_PURPOSE, CONSENT_TEXT_VERSION } from "@/lib/ai/consent-text";
-import { listConsentsForUser, setTemplateConsent } from "@/lib/ai/consent";
-import { saveCustomTemplate } from "@/lib/custom-templates";
+import { setSiteConsent } from "@/lib/ai/consent";
 import { prisma } from "@/lib/prisma";
 import { createSiteForUser } from "@/lib/site-create";
 import { resetDb } from "@/lib/test/db";
-import { templateById } from "@/templates";
 
 const A = { id: "user-consent-a", name: "A", email: "consent-a@test.local" };
 const B = { id: "user-consent-b", name: "B", email: "consent-b@test.local" };
-const PAGE = templateById("mode")!.data;
 
-async function template(user: string, name: string, aiConsent?: boolean) {
-  const saved = await saveCustomTemplate(user, name, "Mode", PAGE, { aiConsent, actor: "vendeur@test.local" });
-  if (!saved.ok) throw new Error(saved.error);
-  return saved.id;
+async function site(subdomain: string, aiConsent?: boolean, user = A) {
+  const created = await createSiteForUser(user, { name: subdomain, subdomain: `site-${subdomain}`, templateId: "lp-parfumerie-1", aiConsent });
+  if (!created.ok) throw new Error(created.error);
+  return created.siteId;
 }
 
-beforeEach(async () => {
-  await resetDb();
-  await createSiteForUser(A, { name: "A", subdomain: "consent-a" });
-  await createSiteForUser(B, { name: "B", subdomain: "consent-b" });
-});
+beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-it("sans case cochée, aucun consentement : jamais implicite", async () => {
-  const id = await template(A.id, "Sans accord");
-  expect(await prisma.templateConsent.count({ where: { templateId: id } })).toBe(0);
-  const [listed] = await listConsentsForUser(A.id);
-  expect(listed.state).toEqual({ granted: false, grantedAt: null, withdrawnAt: null, textVersion: null });
+it("case non cochée : aucun consentement, jamais implicite", async () => {
+  const id = await site("sans-accord");
+  await site("non-transmis", false);
+  expect(await prisma.siteConsent.count()).toBe(0);
+  expect(await prisma.siteConsentEvent.count({ where: { siteId: id } })).toBe(0);
 });
 
-it("accord donné à l'enregistrement : daté, version du texte et finalité tracées", async () => {
-  const id = await template(A.id, "Avec accord", true);
-  const consent = await prisma.templateConsent.findUniqueOrThrow({ where: { templateId: id }, include: { events: true } });
-  expect(consent).toMatchObject({ granted: true, textVersion: CONSENT_TEXT_VERSION, purpose: CONSENT_PURPOSE, withdrawnAt: null });
+it("case cochée à la création : accord daté, version du texte, finalité et modèle de départ tracés", async () => {
+  const id = await site("avec-accord", true);
+  const consent = await prisma.siteConsent.findUniqueOrThrow({ where: { siteId: id }, include: { events: true } });
+  expect(consent).toMatchObject({ granted: true, textVersion: CONSENT_TEXT_VERSION, purpose: CONSENT_PURPOSE, templateRef: "lp-parfumerie-1", withdrawnAt: null });
   expect(consent.grantedAt).toBeInstanceOf(Date);
-  expect(consent.events.map((e) => [e.action, e.actor])).toEqual([["GRANT", "vendeur@test.local"]]);
-  expect(await prisma.aiTrainingAuditLog.count({ where: { action: "consent.grant", templateId: id } })).toBe(1);
+  expect(consent.events.map((e) => [e.action, e.actor])).toEqual([["GRANT", A.email]]);
+  const log = await prisma.aiTrainingAuditLog.findFirstOrThrow({ where: { action: "consent.grant" } });
+  expect(log.detail).toMatchObject({ siteId: id, presentation: "decochee" });
 });
 
-it("consentement par modèle : en autoriser un ne touche pas les autres", async () => {
-  const one = await template(A.id, "Un", true);
-  const two = await template(A.id, "Deux");
-  const states = Object.fromEntries((await listConsentsForUser(A.id)).map((t) => [t.id, t.state.granted]));
-  expect(states).toEqual({ [one]: true, [two]: false });
+it("le choix vaut pour ce site seulement", async () => {
+  const one = await site("un", true);
+  const two = await site("deux");
+  expect(await prisma.siteConsent.findUnique({ where: { siteId: one } })).toMatchObject({ granted: true });
+  expect(await prisma.siteConsent.findUnique({ where: { siteId: two } })).toBeNull();
 });
 
-it("retrait : daté, historique complet, modèle exclu des copies du dataset", async () => {
-  const id = await template(A.id, "Retiré", true);
+it("retrait : daté, historique complet, pages du site exclues du dataset", async () => {
+  const id = await site("retire", true);
   const candidate = await prisma.aiTrainingCandidate.create({
-    data: { sourceTemplateId: id, sourceTenantId: "t", contentHash: "h", snapshot: {}, metadata: {}, consentTextVersion: CONSENT_TEXT_VERSION },
+    data: { sourceId: "page-x", sourceSiteId: id, sourceTenantId: "t", contentHash: "h", snapshot: {}, metadata: {}, consentTextVersion: CONSENT_TEXT_VERSION },
   });
   const dataset = await prisma.aiTrainingDataset.create({ data: { name: "test", purpose: CONSENT_PURPOSE } });
   const version = await prisma.aiTrainingDatasetVersion.create({ data: { datasetId: dataset.id, version: 1, itemCount: 1, items: { create: [{ candidateId: candidate.id }] } } });
 
-  expect(await setTemplateConsent(A.id, id, false, "vendeur@test.local")).toMatchObject({ ok: true, state: { granted: false } });
-  const consent = await prisma.templateConsent.findUniqueOrThrow({ where: { templateId: id }, include: { events: { orderBy: { at: "asc" } } } });
+  expect(await setSiteConsent(A.id, id, false, { actor: A.email, presentation: "retrait" })).toMatchObject({ ok: true, state: { granted: false } });
+  const consent = await prisma.siteConsent.findUniqueOrThrow({ where: { siteId: id }, include: { events: { orderBy: { at: "asc" } } } });
   expect(consent.withdrawnAt).toBeInstanceOf(Date);
   expect(consent.events.map((e) => e.action)).toEqual(["GRANT", "WITHDRAW"]);
   expect(await prisma.aiTrainingCandidate.findUniqueOrThrow({ where: { id: candidate.id } })).toMatchObject({ status: "EXCLUDED", excludedReason: "consent-withdrawn" });
   expect(await prisma.aiTrainingDatasetVersion.findUniqueOrThrow({ where: { id: version.id } })).toMatchObject({ stale: true });
+  // Retirer deux fois ne crée pas d'événement en double.
+  await setSiteConsent(A.id, id, false, { actor: A.email, presentation: "retrait" });
+  expect(await prisma.siteConsentEvent.count({ where: { siteId: id } })).toBe(2);
 });
 
-it("redonner l'accord après un retrait est permis et tracé ; répéter le même état ne crée pas d'événement", async () => {
-  const id = await template(A.id, "Va-et-vient", true);
-  await setTemplateConsent(A.id, id, true, "v");
-  await setTemplateConsent(A.id, id, false, "v");
-  await setTemplateConsent(A.id, id, true, "v");
-  const events = await prisma.templateConsentEvent.findMany({ where: { templateId: id }, orderBy: { at: "asc" } });
-  expect(events.map((e) => e.action)).toEqual(["GRANT", "WITHDRAW", "GRANT"]);
-});
-
-it("un vendeur ne peut pas consentir pour le modèle d'un autre", async () => {
-  const id = await template(A.id, "Pas à toi");
-  expect(await setTemplateConsent(B.id, id, true, "pirate")).toEqual({ ok: false, error: "Modèle introuvable" });
-  expect(await prisma.templateConsent.count()).toBe(0);
+it("un vendeur ne peut rien changer pour le site d'un autre", async () => {
+  const id = await site("pas-a-toi", true);
+  expect(await setSiteConsent(B.id, id, false, { actor: "pirate", presentation: "retrait" })).toEqual({ ok: false, error: "Site introuvable" });
+  expect(await prisma.siteConsent.findUniqueOrThrow({ where: { siteId: id } })).toMatchObject({ granted: true });
 });

@@ -19,7 +19,6 @@ type Row = {
   siteType: "LANDING" | "STORE";
   createdAt: string;
   cover: { image: string | null; color: string | null; title: string };
-  granted: boolean;
 };
 
 const DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Algiers" });
@@ -64,12 +63,7 @@ export function MyTemplates({ templates }: { templates: Row[] }) {
                 </span>
                 <span className="text-[15px] font-bold text-ink">{t.name}</span>
                 {t.description && <span className="text-[13px] text-body">{t.description}</span>}
-                <span className="text-[12px] text-faint">
-                  Créé le {DATE.format(new Date(t.createdAt))} · IA :{" "}
-                  <Link href="/parametres/donnees-ia" className="font-semibold text-brand-ink hover:underline">
-                    {t.granted ? "autorisé" : "non autorisé"}
-                  </Link>
-                </span>
+                <span className="text-[12px] text-faint">Créé le {DATE.format(new Date(t.createdAt))}</span>
                 <div className="mt-auto flex flex-wrap gap-2 pt-3">
                   <Link href={`/modeles/perso-${t.id}`} className={BTN_GHOST}>
                     <Eye size={15} aria-hidden />

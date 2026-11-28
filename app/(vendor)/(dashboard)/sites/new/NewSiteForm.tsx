@@ -10,6 +10,7 @@ import { useActionState, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, FOCUS, HINT, LABEL } from "@/components/dashboard/ui";
 import { ImageUploader } from "@/components/media/ImageUploader";
+import { ConsentCheckbox } from "@/components/templates/ConsentCheckbox";
 import { TemplatePreview, type TemplateCover } from "@/components/templates/TemplatePreview";
 import type { MediaValue } from "@/blocks/shared";
 import { siteUrl } from "@/lib/host";
@@ -68,6 +69,8 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, initialTemp
   const [productMode, setProductMode] = useState<Mode>("now");
   const [photo, setPhoto] = useState<MediaValue[]>([]);
   const [shippingMode, setShippingMode] = useState<Mode>("now");
+  // Jamais cochée d'avance : le vendeur choisit.
+  const [aiConsent, setAiConsent] = useState(false);
 
   // Erreur renvoyée par le serveur : retour à l'étape du champ en cause.
   const [shownState, setShownState] = useState(state);
@@ -340,6 +343,8 @@ export function NewSiteForm({ rootDomain, protocol, port, templates, initialTemp
         {shippingMode === "later" && (
           <p className={HINT}>Sans prix de livraison, le formulaire de commande ne peut pas être envoyé : pensez à les régler avant de publier.</p>
         )}
+
+        <ConsentCheckbox checked={aiConsent} onChange={setAiConsent} disabled={pending} name="aiConsent" />
 
       </StepPanel>
 

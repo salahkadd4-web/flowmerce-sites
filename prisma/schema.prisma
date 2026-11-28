@@ -63,6 +63,7 @@ model Site {
   pages     Page[]
   orders    Order[]
   shipping  ShippingRate[]
+  aiConsent SiteConsent?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
@@ -305,7 +306,48 @@ model CustomTemplate {
   @@index([tenantId])
 }
 
-// ───────── Consentement IA, par modèle personnel ─────────
+// ───────── Consentement IA, par site ─────────
+
+// Case du formulaire de création du site (décochée par défaut). Absent ou granted =
+// false : les pages du site n'entrent jamais dans le dataset. textVersion : version
+// du texte accepté (lib/ai/consent-text.ts) ; templateRef : modèle de départ (secteur).
+model SiteConsent {
+  id          String             @id @default(cuid())
+  tenantId    String
+  siteId      String             @unique
+  site        Site               @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  granted     Boolean            @default(false)
+  grantedAt   DateTime?
+  withdrawnAt DateTime?
+  textVersion String
+  purpose     String
+  templateRef String?
+  events      SiteConsentEvent[]
+  updatedAt   DateTime           @updatedAt
+
+  @@index([tenantId])
+  @@index([granted])
+}
+
+// Historique : chaque accord et chaque retrait, jamais modifié (identifiants recopiés).
+model SiteConsentEvent {
+  id          String        @id @default(cuid())
+  consentId   String?
+  consent     SiteConsent?  @relation(fields: [consentId], references: [id], onDelete: SetNull)
+  tenantId    String
+  siteId      String
+  action      ConsentAction
+  textVersion String
+  purpose     String
+  actor       String
+  at          DateTime      @default(now())
+
+  @@index([tenantId, at])
+  @@index([siteId, at])
+}
+
+// ───────── Consentement IA par modèle personnel (abandonné le 2026-11-28) ─────────
+// Remplacé par SiteConsent à la demande de Salah ; tables gardées (aucune suppression).
 
 // État actuel du consentement d'un modèle. Absent ou granted = false : le modèle
 // n'entre jamais dans le dataset. textVersion : version du texte accepté (lib/ai/consent-text.ts).
@@ -355,7 +397,10 @@ enum ConsentAction {
 // Copie nettoyée d'un modèle autorisé, à une version précise (contentHash).
 model AiTrainingCandidate {
   id                 String                  @id @default(cuid())
-  sourceTemplateId   String
+  // Page source (sourceKind « page ») ; nommée sourceTemplateId en base (première version).
+  sourceId           String                  @map("sourceTemplateId")
+  sourceKind         String                  @default("page")
+  sourceSiteId       String?
   sourceTenantId     String
   contentHash        String
   snapshot           Json // configuration nettoyée (lib/ai/sanitize.ts)
@@ -367,8 +412,9 @@ model AiTrainingCandidate {
   items              AiTrainingDatasetItem[]
   createdAt          DateTime                @default(now())
 
-  @@unique([sourceTemplateId, contentHash])
+  @@unique([sourceId, contentHash])
   @@index([status])
+  @@index([sourceSiteId])
   @@index([sourceTenantId])
 }
 

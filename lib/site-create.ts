@@ -13,6 +13,7 @@ import { frenchErrorMap } from "@/lib/zod-fr";
 import { validateSubdomain } from "@/lib/subdomain";
 import { customTemplateForUser } from "@/lib/custom-templates";
 import { isPageLang, type PageLang } from "@/blocks/i18n";
+import { setSiteConsent } from "@/lib/ai/consent";
 import { createSitePageForUser } from "@/lib/site-pages";
 import type { PageKind } from "@/lib/page-kinds";
 import { pageFromData, templateById, templateData } from "@/templates";
@@ -102,7 +103,8 @@ export async function createSiteForUser(
     name: string;
     subdomain: string;
     templateId?: string;
-    aiTrainingConsent?: boolean;
+    /** Case « Utiliser ce modèle pour entraîner le modèle d'IA » (décochée par défaut) : seul true vaut accord. */
+    aiConsent?: boolean;
     /** Landing page (un produit) ou boutique (catalogue, panier, pages À propos, Contact, Conditions). */
     type?: "LANDING" | "STORE";
     /** Langue du site et de sa page (fr par défaut) : le modèle est pris dans cette langue. */
@@ -146,19 +148,8 @@ export async function createSiteForUser(
       // upsert : un seul tenant par utilisateur (Tenant.ownerUserId unique).
       const tenant = await tx.tenant.upsert({
         where: { ownerUserId: user.id },
-        // Accord pour l'IA : la case du formulaire (cochée d'après l'accord déjà donné)
-        // le donne ou le retire ; non transmise, rien ne change.
-        update:
-          input.aiTrainingConsent === true
-            ? { aiTrainingConsent: true, aiTrainingConsentAt: new Date() }
-            : input.aiTrainingConsent === false
-              ? { aiTrainingConsent: false, aiTrainingConsentAt: null }
-              : {},
-        create: {
-          ownerUserId: user.id,
-          name: user.name ?? user.email,
-          ...(input.aiTrainingConsent ? { aiTrainingConsent: true, aiTrainingConsentAt: new Date() } : {}),
-        },
+        update: {},
+        create: { ownerUserId: user.id, name: user.name ?? user.email },
       });
 
       const site = await tx.site.create({
@@ -196,6 +187,10 @@ export async function createSiteForUser(
     for (const page of STORE_PAGES[locale]) {
       await createSitePageForUser(user.id, created.siteId, page);
     }
+  }
+  // Consentement IA du site : seulement si la case a été cochée, tracé avec sa version.
+  if (input.aiConsent === true) {
+    await setSiteConsent(user.id, created.siteId, true, { actor: user.email, presentation: "decochee", templateRef: templateId });
   }
   return created;
 }

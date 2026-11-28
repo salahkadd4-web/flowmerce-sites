@@ -30,7 +30,7 @@ export default async function MyTemplatesPage() {
         </Card>
       ) : (
         <MyTemplates
-          templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, description: t.description, siteType: t.siteType, createdAt: t.createdAt.toISOString(), cover: t.cover, granted: t.consent.granted }))}
+          templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, description: t.description, siteType: t.siteType, createdAt: t.createdAt.toISOString(), cover: t.cover }))}
         />
       )}
     </div>

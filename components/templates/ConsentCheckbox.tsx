@@ -1,39 +1,32 @@
 "use client";
 
-// Case du consentement IA d'un modèle personnel : le texte exact (versionné,
-// lib/ai/consent-text.ts), ce qu'il implique, et jamais cochée d'avance.
+// Case du consentement IA, dans le formulaire de création d'un site : le texte exact
+// (versionné, lib/ai/consent-text.ts), une ligne d'explication, jamais cochée d'avance.
 
-import { useId } from "react";
-import { CONSENT_DETAILS, CONSENT_TEXT } from "@/lib/ai/consent-text";
+import { CONSENT_HINT, CONSENT_TEXT } from "@/lib/ai/consent-text";
 
-type Props = { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; id?: string };
+type Props = { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; id?: string; name?: string };
 
-export function ConsentCheckbox({ checked, onChange, disabled, id }: Props) {
-  const generated = useId();
-  const inputId = id ?? `consentement-${generated.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+export function ConsentCheckbox({ checked, onChange, disabled, id = "site-ai-consent", name }: Props) {
   return (
-    <div className="flex items-start gap-3 rounded-card border border-line bg-surface p-4">
+    <div className="flex items-start gap-3 rounded-card border border-line bg-page p-4">
       <input
-        id={inputId}
+        id={id}
+        name={name}
         type="checkbox"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        aria-describedby={`${inputId}-details`}
+        aria-describedby={`${id}-hint`}
         className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"
       />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="cursor-pointer text-[14px] font-semibold text-ink">
+      <div>
+        <label htmlFor={id} className="cursor-pointer text-[14px] font-semibold text-ink">
           {CONSENT_TEXT}
         </label>
-        <details id={`${inputId}-details`} className="text-[12px] text-body">
-          <summary className="cursor-pointer font-semibold text-brand-ink">Ce que cela implique</summary>
-          <ul className="mt-1.5 flex list-disc flex-col gap-1 ps-4">
-            {CONSENT_DETAILS.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </details>
+        <p id={`${id}-hint`} className="mt-1 text-[12px] text-faint">
+          {CONSENT_HINT}
+        </p>
       </div>
     </div>
   );

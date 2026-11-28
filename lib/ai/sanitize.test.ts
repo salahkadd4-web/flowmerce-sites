@@ -80,10 +80,10 @@ describe("classification", () => {
 });
 
 describe("texte du consentement", () => {
-  it("versionné, avec sa finalité, et honnête sur le retrait", () => {
-    expect(CONSENT_TEXT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it("versionné, avec sa finalité, court et clair", () => {
+    expect(CONSENT_TEXT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}/);
     expect(CONSENT_PURPOSE).toBe("ai-site-generation-dataset");
-    expect(CONSENT_TEXT).toContain("J'accepte que cette template soit utilisée par Flowmerce");
+    expect(CONSENT_TEXT).toBe("Utiliser ce modèle pour entraîner le modèle d'IA de Flowmerce");
   });
 });
 

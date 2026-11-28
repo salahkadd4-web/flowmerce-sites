@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import { isPageLang, type PageLang } from "@/blocks/i18n";
 import { chromeOf, INHERITED_ROOT_PROPS, kindBlocks, withChrome, type PageKind } from "@/lib/page-kinds";
 import { RESERVED_PAGE_SLUGS, validatePageContent } from "@/lib/page-content";
+import { excludeFromDataset } from "@/lib/ai/consent";
 import { prisma } from "@/lib/prisma";
 import { slugifySubdomain } from "@/lib/subdomain";
 
@@ -132,7 +133,11 @@ export async function deleteSitePageForUser(userId: string, pageId: string): Pro
   const page = await ownedPage(userId, pageId);
   if (!page) return PAGE_NOT_FOUND;
   if (page.slug === "") return { ok: false, error: "L'accueil du site ne peut pas être supprimé" };
-  await prisma.page.delete({ where: { id: page.id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.page.delete({ where: { id: page.id } });
+    // Une page supprimée quitte aussi le dataset IA (si son site y contribuait).
+    await excludeFromDataset(tx, { pageId: page.id }, "page-deleted");
+  });
   return { ok: true, siteId: page.siteId, slug: page.slug };
 }
 

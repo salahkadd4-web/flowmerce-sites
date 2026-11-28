@@ -71,7 +71,7 @@ describe("modèles personnels complets", () => {
   it("description et type à l'enregistrement, puis modifiés ; contenu remplacé par la page actuelle", async () => {
     const saved = await saveCustomTemplate(AMINA.id, "Ma boutique", "Mode", PAGE, { description: "Ivoire et noir", siteType: "STORE" });
     if (!saved.ok) throw new Error(saved.error);
-    expect((await listCustomTemplates(AMINA.id))[0]).toMatchObject({ description: "Ivoire et noir", siteType: "STORE", consent: { granted: false } });
+    expect((await listCustomTemplates(AMINA.id))[0]).toMatchObject({ description: "Ivoire et noir", siteType: "STORE" });
     const other = templateById("maison")!.data;
     expect(await updateCustomTemplate(AMINA.id, saved.id, { name: "Ma vitrine", category: "Maison", description: "Lin et olive", siteType: "LANDING" }, other)).toMatchObject({ ok: true });
     expect((await listCustomTemplates(AMINA.id))[0]).toMatchObject({ name: "Ma vitrine", category: "Maison", description: "Lin et olive", siteType: "LANDING" });
@@ -80,22 +80,12 @@ describe("modèles personnels complets", () => {
     expect(await updateCustomTemplate(KARIM.id, saved.id, { name: "Pirate" })).toMatchObject({ ok: false });
   });
 
-  it("dupliquer copie le modèle mais jamais son consentement", async () => {
-    const saved = await saveCustomTemplate(AMINA.id, "Original", "Mode", PAGE, { aiConsent: true, actor: "amina@test.local" });
+  it("dupliquer copie le modèle, jamais celui d'un autre vendeur", async () => {
+    const saved = await saveCustomTemplate(AMINA.id, "Original", "Mode", PAGE);
     if (!saved.ok) throw new Error(saved.error);
     const copy = await duplicateCustomTemplate(AMINA.id, saved.id);
     if (!copy.ok) throw new Error(copy.error);
-    const listed = Object.fromEntries((await listCustomTemplates(AMINA.id)).map((t) => [t.name, t.consent.granted]));
-    expect(listed).toEqual({ Original: true, "Original (copie)": false });
+    expect((await listCustomTemplates(AMINA.id)).map((t) => t.name).sort()).toEqual(["Original", "Original (copie)"]);
     expect(await duplicateCustomTemplate(KARIM.id, saved.id)).toMatchObject({ ok: false });
-  });
-
-  it("supprimer un modèle l'exclut du dataset, sans effacer l'historique de consentement", async () => {
-    const saved = await saveCustomTemplate(AMINA.id, "À supprimer", "Mode", PAGE, { aiConsent: true, actor: "amina@test.local" });
-    if (!saved.ok) throw new Error(saved.error);
-    const candidate = await prisma.aiTrainingCandidate.create({ data: { sourceTemplateId: saved.id, sourceTenantId: "t", contentHash: "h", snapshot: {}, metadata: {}, consentTextVersion: "v" } });
-    expect(await deleteCustomTemplate(AMINA.id, saved.id)).toBe(true);
-    expect(await prisma.aiTrainingCandidate.findUniqueOrThrow({ where: { id: candidate.id } })).toMatchObject({ status: "EXCLUDED", excludedReason: "template-deleted" });
-    expect(await prisma.templateConsentEvent.count({ where: { templateId: saved.id } })).toBe(1);
   });
 });

@@ -2,14 +2,13 @@
 
 // Fenêtre « Modèles » de l'éditeur : appliquer un modèle Flowmerce (recherche et type)
 // ou un des siens à la page (après confirmation ; Ctrl+Z revient en arrière),
-// enregistrer la page comme modèle personnel (description, type, consentement IA
-// facultatif et décoché), supprimer un modèle personnel.
+// enregistrer la page comme modèle personnel (description, type), supprimer un
+// modèle personnel.
 
 import { useGetPuck, type Data } from "@puckeditor/core";
-import { Check, ExternalLink, Loader2, Save, Search, Trash2, X } from "lucide-react";
+import { Check, Loader2, Save, Search, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { BTN_GHOST, BTN_PRIMARY, FIELD, FIELD_ERROR, FOCUS, LABEL } from "@/components/dashboard/ui";
-import { ConsentCheckbox } from "@/components/templates/ConsentCheckbox";
 import { TemplatePreview } from "@/components/templates/TemplatePreview";
 import { deleteTemplate, listTemplates, loadTemplate, saveAsTemplate, type TemplateCardData, type TemplatesState } from "../actions";
 import { applyTemplate } from "./apply-template";
@@ -137,10 +136,6 @@ export function TemplatesDialog({ open, siteName, onClose }: Props) {
                 )}
                 <SaveForm onSaved={refresh} />
               </section>
-              <a href="/parametres/donnees-ia" target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-brand-ink hover:underline ${FOCUS}`}>
-                Gérer le consentement IA de mes modèles
-                <ExternalLink size={13} aria-hidden />
-              </a>
             </>
           )}
         </div>
@@ -230,8 +225,6 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [description, setDescription] = useState("");
   const [siteType, setSiteType] = useState<"LANDING" | "STORE">("LANDING");
-  // Jamais cochée d'avance : l'accord se donne modèle par modèle.
-  const [aiConsent, setAiConsent] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
@@ -241,7 +234,7 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
     setPending(true);
     setError("");
     setSaved(false);
-    const result = await saveAsTemplate(name, category, getPuck().appState.data, { description, siteType, aiConsent }).catch(() => ({ ok: false as const, error: "Le serveur ne répond pas. Réessayez." }));
+    const result = await saveAsTemplate(name, category, getPuck().appState.data, { description, siteType }).catch(() => ({ ok: false as const, error: "Le serveur ne répond pas. Réessayez." }));
     setPending(false);
     if (!result.ok) {
       setError(result.error);
@@ -249,7 +242,6 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
     }
     setName("");
     setDescription("");
-    setAiConsent(false);
     setSaved(true);
     await onSaved();
   };
@@ -307,7 +299,6 @@ function SaveForm({ onSaved }: { onSaved: () => Promise<void> }) {
           </div>
         </fieldset>
       </div>
-      <ConsentCheckbox checked={aiConsent} onChange={setAiConsent} disabled={pending} />
       {error && (
         <p id={`${id}-error`} role="alert" className={FIELD_ERROR}>
           {error}

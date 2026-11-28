@@ -17,6 +17,7 @@ import { env } from "@/lib/env";
 import { siteUrl } from "@/lib/host";
 import type { LaunchChecklist } from "@/lib/launch-checklist";
 import { listSitesForOwner } from "@/lib/sites";
+import { WithdrawConsent } from "./WithdrawConsent";
 
 const TYPE_LABEL = { LANDING: "Landing page", STORE: "Boutique" } as const;
 
@@ -94,6 +95,7 @@ export default async function SitesPage() {
                   )}
 
                   {site.status !== "SUSPENDED" && <ReadyToSell checklist={site.checklist} />}
+                  {site.aiConsent && <WithdrawConsent siteId={site.id} />}
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     {site.homePageId && (

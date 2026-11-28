@@ -56,6 +56,8 @@ export async function createSite(_previous: CreateSiteState, formData: FormData)
       phone: String(formData.get("phone") ?? ""),
       locale: formData.get("locale") === "ar" ? "ar" : "fr",
       type: formData.get("siteType") === "STORE" ? "STORE" : "LANDING",
+      // Case décochée par défaut : seule une case cochée (« on ») vaut accord.
+      aiConsent: formData.get("aiConsent") === "on",
       templateId: String(formData.get("template") ?? ""),
       product: starterProduct(formData),
       shipping: starterShipping(formData),

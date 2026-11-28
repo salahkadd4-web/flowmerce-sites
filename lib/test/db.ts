@@ -13,6 +13,8 @@ export async function resetDb(): Promise<void> {
   await prisma.aiTrainingDatasetVersion.deleteMany();
   await prisma.aiTrainingDataset.deleteMany();
   await prisma.aiTrainingCandidate.deleteMany();
+  await prisma.siteConsentEvent.deleteMany();
+  await prisma.siteConsent.deleteMany();
   await prisma.templateConsentEvent.deleteMany();
   await prisma.templateConsent.deleteMany();
   await prisma.orderStatusEvent.deleteMany();
