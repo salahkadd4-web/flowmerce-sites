@@ -9,6 +9,10 @@ import { getSiteByHost } from "@/lib/tenant";
 
 const MAX_PRODUCTS = 5000;
 
+// Calculé à chaque demande, pour l'hôte demandé : Next prérendrait sinon un fichier
+// « sitemap.xml » unique, le même pour tous les sites.
+export const dynamic = "force-dynamic";
+
 export async function GET(_request: Request, { params }: { params: Promise<{ host: string }> }) {
   const site = await getSiteByHost((await params).host);
   if (!site) return new Response("Not found", { status: 404 });
